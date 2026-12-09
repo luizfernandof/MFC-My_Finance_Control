@@ -119,4 +119,25 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long> 
 			""")
 	List<Object[]> sumExpenseByMonthRange(@Param("user") User user, @Param("start") LocalDate start, @Param("end") LocalDate end);
 
+	@Query("""
+			SELECT t FROM Transaction t
+			JOIN FETCH t.category
+			LEFT JOIN FETCH t.group
+			WHERE t.user = :user
+			AND t.date BETWEEN :start AND :end
+			ORDER BY t.date ASC, t.id ASC
+			""")
+	List<Transaction> findByUserAndDateBetweenWithDetailsOrderByDate(@Param("user") User user,
+			@Param("start") LocalDate start, @Param("end") LocalDate end);
+
+	@Query("""
+			SELECT t FROM Transaction t
+			JOIN FETCH t.category
+			JOIN FETCH t.group
+			WHERE t.user = :user
+			AND t.group IS NOT NULL
+			ORDER BY t.date ASC, t.id ASC
+			""")
+	List<Transaction> findGroupedByUserWithDetailsOrderByDate(@Param("user") User user);
+
 }

@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -20,7 +21,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import br.com.devl.mfc.auth.entity.User;
 import br.com.devl.mfc.entity.Category;
 import br.com.devl.mfc.entity.Transaction;
+import br.com.devl.mfc.entity.TransactionGroup;
+import br.com.devl.mfc.enums.TransactionGroupType;
 import br.com.devl.mfc.enums.TransactionType;
+import br.com.devl.mfc.exception.BusinessException;
 import br.com.devl.mfc.repository.TransactionRepository;
 
 @ExtendWith(MockitoExtension.class)
@@ -153,19 +157,185 @@ class ReportServiceTest {
 		}
 	}
 
+	@Test
+	void generatesIncomeAnalysisWithSharesComparisonAndLargestIncome() throws Exception {
+		User user = new User();
+		user.setEmail("teste@mfc.local");
+		Category salary = category("Salário");
+		Category freelance = category("Freelance");
+		List<Transaction> current = List.of(
+				transaction("Salário mensal", "5000.00", LocalDate.of(2026, 7, 5), salary, TransactionType.INCOME),
+				transaction("Projeto web", "1200.00", LocalDate.of(2026, 7, 15), freelance, TransactionType.INCOME));
+		List<Transaction> previous = List.of(
+				transaction("Salário mensal", "4000.00", LocalDate.of(2026, 6, 5), salary, TransactionType.INCOME));
+		when(repository.findByUserAndMonthAndYearOrderByDate(user, 7, 2026)).thenReturn(current);
+		when(repository.findByUserAndMonthAndYearOrderByDate(user, 6, 2026)).thenReturn(previous);
+
+		byte[] bytes = new ReportService(repository).generateMonthlyIncomeAnalysisPdf(user, 7, 2026);
+
+		try (PDDocument document = Loader.loadPDF(bytes)) {
+			String text = new PDFTextStripper().getText(document);
+			assertThat(document.getDocumentInformation().getTitle()).isEqualTo("Receitas por categoria - Julho de 2026");
+			assertThat(text).contains("MY FINANCE CONTROL", "RECEITAS POR CATEGORIA", "TOTAL RECEBIDO",
+					"RANKING COMPLETO", "Comparado com Junho de 2026", "Salário", "Freelance",
+					"Maior: R$ 5.000,00", "+25,0%");
+		}
+	}
+
+	@Test
+	void generatesEmptyStateWhenNoIncomesExistInThePeriod() throws Exception {
+		User user = new User();
+		user.setEmail("teste@mfc.local");
+		when(repository.findByUserAndMonthAndYearOrderByDate(user, 7, 2026)).thenReturn(List.of());
+		when(repository.findByUserAndMonthAndYearOrderByDate(user, 6, 2026)).thenReturn(List.of());
+
+		byte[] bytes = new ReportService(repository).generateMonthlyIncomeAnalysisPdf(user, 7, 2026);
+
+		try (PDDocument document = Loader.loadPDF(bytes)) {
+			assertThat(new PDFTextStripper().getText(document))
+					.contains("RECEITAS POR CATEGORIA", "Nenhuma receita encontrada");
+		}
+	}
+
+	@Test
+	void generatesCommitmentsReportWithProjectionAndActiveGroups() throws Exception {
+		User user = new User();
+		user.setEmail("teste@mfc.local");
+		Category electronics = category("Eletrônicos");
+		Category subscriptions = category("Assinaturas");
+		Category salary = category("Salário");
+
+		TransactionGroup installmentGroup = group(TransactionGroupType.INSTALLMENT, 4);
+		TransactionGroup recurringExpenseGroup = group(TransactionGroupType.RECURRING, null);
+		TransactionGroup recurringIncomeGroup = group(TransactionGroupType.RECURRING, null);
+
+		Transaction pastInstallment = groupedTransaction("Notebook (1/4)", "500.00", LocalDate.of(2026, 11, 10),
+				electronics, TransactionType.EXPENSE, installmentGroup);
+		Transaction decInstallment = groupedTransaction("Notebook (2/4)", "500.00", LocalDate.of(2026, 12, 10),
+				electronics, TransactionType.EXPENSE, installmentGroup);
+		Transaction janInstallment = groupedTransaction("Notebook (3/4)", "500.00", LocalDate.of(2027, 1, 10),
+				electronics, TransactionType.EXPENSE, installmentGroup);
+		Transaction febInstallment = groupedTransaction("Notebook (4/4)", "500.00", LocalDate.of(2027, 2, 10),
+				electronics, TransactionType.EXPENSE, installmentGroup);
+
+		Transaction decSub = groupedTransaction("Streaming [Recorrente]", "50.00", LocalDate.of(2026, 12, 15),
+				subscriptions, TransactionType.EXPENSE, recurringExpenseGroup);
+		Transaction janSub = groupedTransaction("Streaming [Recorrente]", "50.00", LocalDate.of(2027, 1, 15),
+				subscriptions, TransactionType.EXPENSE, recurringExpenseGroup);
+
+		Transaction decSalary = groupedTransaction("Salário [Recorrente]", "5000.00", LocalDate.of(2026, 12, 5),
+				salary, TransactionType.INCOME, recurringIncomeGroup);
+		Transaction avulso = transaction("Presente", "200.00", LocalDate.of(2026, 12, 20), electronics,
+				TransactionType.EXPENSE);
+
+		List<Transaction> period = List.of(decSalary, decInstallment, decSub, avulso, janInstallment, janSub,
+				febInstallment);
+		List<Transaction> grouped = List.of(pastInstallment, decSalary, decInstallment, decSub, janInstallment, janSub,
+				febInstallment);
+
+		when(repository.findByUserAndDateBetweenWithDetailsOrderByDate(user, LocalDate.of(2026, 12, 1),
+				LocalDate.of(2027, 5, 31))).thenReturn(period);
+		when(repository.findGroupedByUserWithDetailsOrderByDate(user)).thenReturn(grouped);
+
+		byte[] bytes = new ReportService(repository).generateCommitmentsPdf(user, 12, 2026, 6);
+
+		try (PDDocument document = Loader.loadPDF(bytes)) {
+			String text = new PDFTextStripper().getText(document);
+			assertThat(document.getDocumentInformation().getTitle())
+					.isEqualTo("Compromissos futuros - Dez/2026 a Mai/2027");
+			assertThat(text).contains("COMPROMISSOS FUTUROS", "PROJEÇÃO MENSAL",
+					"PARCELAMENTOS E RECORRÊNCIAS ATIVAS", "1 parcelado - 2 recorrentes",
+					"Notebook", "Restam 3 de 4", "R$ 1.500,00", "Streaming", "Salário", "REC. ENT.");
+		}
+	}
+
+	@Test
+	void paginatesCommitmentsWhenHorizonAndGroupsExceedOnePage() throws Exception {
+		User user = new User();
+		user.setEmail("teste@mfc.local");
+		Category cat = category("Serviços");
+		List<Transaction> grouped = new ArrayList<>();
+		for (int index = 1; index <= 14; index++) {
+			TransactionGroup g = group(TransactionGroupType.INSTALLMENT, 3);
+			grouped.add(groupedTransaction("Compra " + index + " (1/3)", "100.00", LocalDate.of(2026, 12, 5),
+					cat, TransactionType.EXPENSE, g));
+			grouped.add(groupedTransaction("Compra " + index + " (2/3)", "100.00", LocalDate.of(2027, 1, 5),
+					cat, TransactionType.EXPENSE, g));
+		}
+
+		when(repository.findByUserAndDateBetweenWithDetailsOrderByDate(user, LocalDate.of(2026, 12, 1),
+				LocalDate.of(2028, 11, 30))).thenReturn(grouped);
+		when(repository.findGroupedByUserWithDetailsOrderByDate(user)).thenReturn(grouped);
+
+		byte[] bytes = new ReportService(repository).generateCommitmentsPdf(user, 12, 2026, 24);
+
+		try (PDDocument document = Loader.loadPDF(bytes)) {
+			String text = new PDFTextStripper().getText(document);
+			assertThat(document.getNumberOfPages()).isGreaterThan(1);
+			assertThat(text).contains("continuação", "Compra 14");
+		}
+	}
+
+	@Test
+	void rejectsInvalidCommitmentsHorizon() {
+		User user = new User();
+		ReportService service = new ReportService(repository);
+
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.generateCommitmentsPdf(user, 12, 2026, 0))
+				.isInstanceOf(BusinessException.class);
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.generateCommitmentsPdf(user, 12, 2026, 25))
+				.isInstanceOf(BusinessException.class);
+	}
+
+	@Test
+	void generatesCommitmentsEmptyGroupsStateCleanly() throws Exception {
+		User user = new User();
+		user.setEmail("teste@mfc.local");
+		when(repository.findByUserAndDateBetweenWithDetailsOrderByDate(user, LocalDate.of(2026, 12, 1),
+				LocalDate.of(2027, 11, 30))).thenReturn(List.of());
+		when(repository.findGroupedByUserWithDetailsOrderByDate(user)).thenReturn(List.of());
+
+		byte[] bytes = new ReportService(repository).generateCommitmentsPdf(user, 12, 2026, 12);
+
+		try (PDDocument document = Loader.loadPDF(bytes)) {
+			assertThat(new PDFTextStripper().getText(document))
+					.contains("COMPROMISSOS FUTUROS", "Nenhum compromisso recorrente ou parcelado");
+		}
+	}
+
 	private static Category category(String name) {
 		Category category = new Category();
 		category.setName(name);
 		return category;
 	}
 
+	private static TransactionGroup group(TransactionGroupType type, Integer totalInstallments) {
+		TransactionGroup group = new TransactionGroup();
+		group.setId(UUID.randomUUID());
+		group.setType(type);
+		group.setTotalInstallments(totalInstallments);
+		return group;
+	}
+
 	private static Transaction transaction(String description, String amount, LocalDate date, Category category) {
+		return transaction(description, amount, date, category, TransactionType.EXPENSE);
+	}
+
+	private static Transaction transaction(String description, String amount, LocalDate date, Category category,
+			TransactionType type) {
 		Transaction transaction = new Transaction();
 		transaction.setDescription(description);
 		transaction.setAmount(new BigDecimal(amount));
 		transaction.setDate(date);
-		transaction.setType(TransactionType.EXPENSE);
+		transaction.setType(type);
 		transaction.setCategory(category);
+		return transaction;
+	}
+
+	private static Transaction groupedTransaction(String description, String amount, LocalDate date, Category category,
+			TransactionType type, TransactionGroup group) {
+		Transaction transaction = transaction(description, amount, date, category, type);
+		transaction.setGroup(group);
 		return transaction;
 	}
 }

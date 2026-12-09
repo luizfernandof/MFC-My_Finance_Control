@@ -5,12 +5,18 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDDocumentInformation;
@@ -26,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.devl.mfc.auth.entity.User;
 import br.com.devl.mfc.entity.Transaction;
+import br.com.devl.mfc.enums.TransactionGroupType;
 import br.com.devl.mfc.enums.TransactionType;
 import br.com.devl.mfc.exception.BusinessException;
 import br.com.devl.mfc.repository.TransactionRepository;
@@ -46,6 +53,9 @@ public class ReportService {
 	private static final float[] COLUMN_WIDTHS = { 62, 196, 105, 70, 98 };
 	private static final float CATEGORY_ROW_HEIGHT = 42;
 	private static final float[] CATEGORY_COLUMN_WIDTHS = { 35, 180, 58, 86, 86, 86 };
+	private static final float[] PROJECTION_COLUMN_WIDTHS = { 76, 91, 91, 85, 91, 97 };
+	private static final float[] GROUP_COLUMN_WIDTHS = { 195, 76, 92, 82, 86 };
+	private static final Pattern GROUP_SUFFIX = Pattern.compile("\\s*(\\(\\d+/\\d+\\)|\\[Recorrente])$");
 
 	private static final Color BLUE = new Color(37, 99, 235);
 	private static final Color BLUE_DARK = new Color(30, 64, 175);
@@ -63,6 +73,33 @@ public class ReportService {
 	private static final Color ROSE = new Color(244, 63, 94);
 	private static final Color ROSE_LIGHT = new Color(255, 241, 242);
 	private static final Color AMBER = new Color(245, 158, 11);
+	private static final Color AMBER_LIGHT = new Color(254, 243, 199);
+
+	private static final CategoryReportConfig EXPENSE_CATEGORY_CONFIG = new CategoryReportConfig(
+			TransactionType.EXPENSE,
+			"GASTOS POR CATEGORIA",
+			"Análise mensal de despesas",
+			"Gastos por categoria - ",
+			"Participação, comparação mensal e maiores despesas por categoria",
+			"TOTAL GASTO",
+			ROSE,
+			ROSE_LIGHT,
+			false,
+			"Nenhuma despesa encontrada",
+			"Não há categorias de saída para analisar neste período.");
+
+	private static final CategoryReportConfig INCOME_CATEGORY_CONFIG = new CategoryReportConfig(
+			TransactionType.INCOME,
+			"RECEITAS POR CATEGORIA",
+			"Análise mensal de receitas",
+			"Receitas por categoria - ",
+			"Participação, comparação mensal e maiores receitas por categoria",
+			"TOTAL RECEBIDO",
+			EMERALD,
+			EMERALD_LIGHT,
+			true,
+			"Nenhuma receita encontrada",
+			"Não há categorias de entrada para analisar neste período.");
 
 	private final TransactionRepository transactionRepository;
 
@@ -107,6 +144,96 @@ public class ReportService {
 
 	@Transactional(readOnly = true)
 	public byte[] generateMonthlyCategoryAnalysisPdf(User user, int month, int year) {
+		return generateCategoryAnalysisPdf(user, month, year, EXPENSE_CATEGORY_CONFIG);
+	}
+
+	@Transactional(readOnly = true)
+	public byte[] generateMonthlyIncomeAnalysisPdf(User user, int month, int year) {
+		return generateCategoryAnalysisPdf(user, month, year, INCOME_CATEGORY_CONFIG);
+	}
+
+	@Transactional(readOnly = true)
+	public byte[] generateCommitmentsPdf(User user, int month, int year, int horizonMonths) {
+		if (horizonMonths < 1 || horizonMonths > 24) {
+			throw new BusinessException("INVALID_HORIZON", "O horizonte deve estar entre 1 e 24 meses.",
+					HttpStatus.BAD_REQUEST);
+		}
+		YearMonth startMonth = YearMonth.of(year, month);
+		YearMonth endMonth = startMonth.plusMonths(horizonMonths - 1);
+		LocalDate startDate = startMonth.atDay(1);
+		LocalDate endDate = endMonth.atEndOfMonth();
+
+		List<Transaction> periodTransactions = transactionRepository
+				.findByUserAndDateBetweenWithDetailsOrderByDate(user, startDate, endDate);
+		List<Transaction> groupedTransactions = transactionRepository.findGroupedByUserWithDetailsOrderByDate(user);
+
+		List<MonthlyCommitment> projection = calculateMonthlyCommitments(startMonth, horizonMonths, periodTransactions);
+		List<CommitmentGroupSummary> activeGroups = calculateActiveCommitmentGroups(groupedTransactions, startDate);
+
+		String period = horizonMonths == 1 ? periodLabel(startDate)
+				: shortMonthYear(startMonth) + " a " + shortMonthYear(endMonth);
+		String subtitle = "Parcelamentos, recorrências e projeção de " + horizonMonths
+				+ (horizonMonths == 1 ? " mês" : " meses");
+
+		BigDecimal totalHorizonExpense = projection.stream().map(MonthlyCommitment::totalExpense)
+				.reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal totalHorizonIncome = projection.stream().map(MonthlyCommitment::projectedIncome)
+				.reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal projectedBalance = totalHorizonIncome.subtract(totalHorizonExpense);
+		BigDecimal remainingInstallmentsTotal = activeGroups.stream()
+				.filter(group -> group.groupType() == TransactionGroupType.INSTALLMENT)
+				.map(CommitmentGroupSummary::remainingTotal)
+				.reduce(BigDecimal.ZERO, BigDecimal::add);
+
+		try (PDDocument document = new PDDocument(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+			addMetadata(document, "Compromissos futuros - " + period,
+					"Projeção mensal de parcelas, recorrências e saldo previsto");
+
+			PageContext page = newCommitmentsFirstPage(document, user, period, subtitle, totalHorizonExpense,
+					projectedBalance, remainingInstallmentsTotal);
+
+			for (int index = 0; index < projection.size(); index++) {
+				if (page.y() < 78) {
+					page.close();
+					page = newCommitmentsProjectionContinuationPage(document, user, period);
+				}
+				page = drawProjectionRow(page, projection.get(index), index);
+			}
+
+			float minSpaceForGroups = activeGroups.isEmpty() ? 225 : 150;
+			if (page.y() < minSpaceForGroups) {
+				page.close();
+				page = newCommitmentsGroupsContinuationPage(document, user, period, activeGroups);
+			} else {
+				float titleY = page.y() - 14;
+				drawActiveGroupsTitle(page.content(), activeGroups, titleY);
+				page = drawGroupTableHeader(new PageContext(page.content(), titleY - 28));
+			}
+
+			if (activeGroups.isEmpty()) {
+				drawGroupsEmptyState(page);
+				page.close();
+			} else {
+				for (int index = 0; index < activeGroups.size(); index++) {
+					if (page.y() < 82) {
+						page.close();
+						page = newCommitmentsGroupsContinuationPage(document, user, period, activeGroups);
+					}
+					page = drawGroupRow(page, activeGroups.get(index), index);
+				}
+				page.close();
+			}
+
+			addFooters(document);
+			document.save(output);
+			return output.toByteArray();
+		} catch (IOException ex) {
+			throw new BusinessException("PDF_GENERATION_ERROR", "Não foi possível gerar o relatório.",
+					HttpStatus.INTERNAL_SERVER_ERROR);
+		}
+	}
+
+	private byte[] generateCategoryAnalysisPdf(User user, int month, int year, CategoryReportConfig config) {
 		LocalDate selectedMonth = LocalDate.of(year, month, 1);
 		LocalDate previousMonth = selectedMonth.minusMonths(1);
 		List<Transaction> currentTransactions = transactionRepository
@@ -115,26 +242,26 @@ public class ReportService {
 				.findByUserAndMonthAndYearOrderByDate(user, previousMonth.getMonthValue(), previousMonth.getYear());
 		String period = periodLabel(selectedMonth);
 		String previousPeriod = periodLabel(previousMonth);
-		List<CategoryAnalysis> categories = calculateCategoryAnalysis(currentTransactions, previousTransactions);
-		BigDecimal currentTotal = totalExpenses(currentTransactions);
-		BigDecimal previousTotal = totalExpenses(previousTransactions);
+		List<CategoryAnalysis> categories = calculateCategoryAnalysis(currentTransactions, previousTransactions,
+				config.transactionType());
+		BigDecimal currentTotal = totalByType(currentTransactions, config.transactionType());
+		BigDecimal previousTotal = totalByType(previousTransactions, config.transactionType());
 
 		try (PDDocument document = new PDDocument(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-			addMetadata(document, "Gastos por categoria - " + period,
-					"Participação, comparação mensal e maiores despesas por categoria");
+			addMetadata(document, config.documentTitlePrefix() + period, config.documentSubject());
 			PageContext page = newCategoryFirstPage(document, user, period, previousPeriod, currentTotal,
-					previousTotal, categories);
+					previousTotal, categories, config);
 
 			if (categories.isEmpty()) {
-				drawCategoryEmptyState(page);
+				drawCategoryEmptyState(page, config);
 				page.close();
 			} else {
 				for (int index = 0; index < categories.size(); index++) {
 					if (page.y() < 82) {
 						page.close();
-						page = newCategoryContinuationPage(document, user, period, previousPeriod);
+						page = newCategoryContinuationPage(document, user, period, previousPeriod, config);
 					}
-					page = drawCategoryRow(page, categories.get(index), index);
+					page = drawCategoryRow(page, categories.get(index), index, config.higherIsBetter());
 				}
 				page.close();
 			}
@@ -167,36 +294,36 @@ public class ReportService {
 	}
 
 	private PageContext newCategoryFirstPage(PDDocument document, User user, String period, String previousPeriod,
-			BigDecimal currentTotal, BigDecimal previousTotal, List<CategoryAnalysis> categories) throws IOException {
+			BigDecimal currentTotal, BigDecimal previousTotal, List<CategoryAnalysis> categories,
+			CategoryReportConfig config) throws IOException {
 		PageContext page = newPage(document);
-		drawBrandHeader(page.content(), user, period, "GASTOS POR CATEGORIA", "Análise mensal de despesas", false);
+		drawBrandHeader(page.content(), user, period, config.title(), config.subtitle(), false);
 		drawSectionLabel(page.content(), "VISÃO GERAL", 696);
-		drawCategorySummaryCards(page.content(), currentTotal, previousTotal, categories.size());
+		drawCategorySummaryCards(page.content(), currentTotal, previousTotal, categories.size(), config);
 		drawCategoryRankingTitle(page.content(), categories.size(), previousPeriod, 601);
 		return drawCategoryTableHeader(new PageContext(page.content(), 573));
 	}
 
 	private PageContext newCategoryContinuationPage(PDDocument document, User user, String period,
-			String previousPeriod) throws IOException {
+			String previousPeriod, CategoryReportConfig config) throws IOException {
 		PageContext page = newPage(document);
-		drawBrandHeader(page.content(), user, period, "GASTOS POR CATEGORIA", "Análise mensal de despesas", true);
+		drawBrandHeader(page.content(), user, period, config.title(), config.subtitle(), true);
 		drawCategoryRankingTitle(page.content(), -1, previousPeriod, 728);
 		return drawCategoryTableHeader(new PageContext(page.content(), 700));
 	}
 
 	private void drawCategorySummaryCards(PDPageContentStream content, BigDecimal currentTotal,
-			BigDecimal previousTotal, int categoryCount) throws IOException {
+			BigDecimal previousTotal, int categoryCount, CategoryReportConfig config) throws IOException {
 		float gap = 10;
 		float cardWidth = (CONTENT_WIDTH - (gap * 2)) / 3;
-		drawSummaryCard(content, MARGIN, 620, cardWidth, "TOTAL GASTO", currency(currentTotal), ROSE, ROSE_LIGHT);
+		drawSummaryCard(content, MARGIN, 620, cardWidth, config.totalLabel(), currency(currentTotal),
+				config.totalColor(), config.totalBackground());
 		drawSummaryCard(content, MARGIN + cardWidth + gap, 620, cardWidth, "CATEGORIAS",
 				categoryCount + (categoryCount == 1 ? " ativa" : " ativas"), BLUE, BLUE_LIGHT);
 
-		Color variationColor = expenseVariationColor(currentTotal, previousTotal);
-		Color variationBackground = variationColor == EMERALD ? EMERALD_LIGHT
-				: variationColor == ROSE ? ROSE_LIGHT : BLUE_LIGHT;
+		Color variationColor = variationColor(currentTotal, previousTotal, config.higherIsBetter());
 		drawSummaryCard(content, MARGIN + (cardWidth + gap) * 2, 620, cardWidth, "VS. MÊS ANTERIOR",
-				expenseVariationLabel(currentTotal, previousTotal), variationColor, variationBackground);
+				variationLabel(currentTotal, previousTotal), variationColor, variationBackground(variationColor));
 	}
 
 	private void drawCategoryRankingTitle(PDPageContentStream content, int categoryCount, String previousPeriod,
@@ -211,21 +338,12 @@ public class ReportService {
 
 	private PageContext drawCategoryTableHeader(PageContext page) throws IOException {
 		String[] headers = { "#", "CATEGORIA / MAIOR LANÇAMENTO", "PART.", "ATUAL", "ANTERIOR", "VARIAÇÃO" };
-		float x = MARGIN;
-		drawRoundedRect(page.content(), MARGIN, page.y() - 21, CONTENT_WIDTH, 25, 7, BLUE_LIGHT, BLUE_LIGHT);
-		for (int index = 0; index < headers.length; index++) {
-			if (index >= 2) {
-				writeRightText(page.content(), headers[index], BOLD, 6.5f,
-						x + CATEGORY_COLUMN_WIDTHS[index] - 9, page.y() - 9, BLUE_DARK);
-			} else {
-				writeText(page.content(), headers[index], BOLD, 6.5f, x + 9, page.y() - 9, BLUE_DARK);
-			}
-			x += CATEGORY_COLUMN_WIDTHS[index];
-		}
+		drawTableHeaderRow(page.content(), headers, CATEGORY_COLUMN_WIDTHS, page.y(), 2);
 		return new PageContext(page.content(), page.y() - 29);
 	}
 
-	private PageContext drawCategoryRow(PageContext page, CategoryAnalysis category, int index) throws IOException {
+	private PageContext drawCategoryRow(PageContext page, CategoryAnalysis category, int index, boolean higherIsBetter)
+			throws IOException {
 		float y = page.y();
 		Color rowColor = index % 2 == 0 ? WHITE : SLATE_50;
 		drawRoundedRect(page.content(), MARGIN, y - 34, CONTENT_WIDTH, 38, 6, rowColor, SLATE_100);
@@ -260,24 +378,187 @@ public class ReportService {
 				x + CATEGORY_COLUMN_WIDTHS[4] - 9, y - 17, SLATE_500);
 		x += CATEGORY_COLUMN_WIDTHS[4];
 
-		Color variationColor = expenseVariationColor(category.currentTotal(), category.previousTotal());
-		Color variationBackground = variationColor == EMERALD ? EMERALD_LIGHT
-				: variationColor == ROSE ? ROSE_LIGHT : BLUE_LIGHT;
+		Color variationColor = variationColor(category.currentTotal(), category.previousTotal(), higherIsBetter);
+		Color variationBackground = variationBackground(variationColor);
 		drawRoundedRect(page.content(), x + 9, y - 24, CATEGORY_COLUMN_WIDTHS[5] - 18, 20, 6,
 				variationBackground, variationBackground);
-		writeCenteredText(page.content(), expenseVariationLabel(category.currentTotal(), category.previousTotal()),
+		writeCenteredText(page.content(), variationLabel(category.currentTotal(), category.previousTotal()),
 				BOLD, 6.5f, x + 9, y - 17, CATEGORY_COLUMN_WIDTHS[5] - 18, variationColor);
 
 		return new PageContext(page.content(), y - CATEGORY_ROW_HEIGHT);
 	}
 
-	private void drawCategoryEmptyState(PageContext page) throws IOException {
+	private void drawCategoryEmptyState(PageContext page, CategoryReportConfig config) throws IOException {
 		drawRoundedRect(page.content(), MARGIN, 410, CONTENT_WIDTH, 118, 12, WHITE, SLATE_200);
 		drawRoundedRect(page.content(), MARGIN + 20, 451, 36, 36, 10, BLUE_LIGHT, BLUE_LIGHT);
 		writeCenteredText(page.content(), "-", BOLD, 18, MARGIN + 20, 461, 36, BLUE);
-		writeText(page.content(), "Nenhuma despesa encontrada", BOLD, 12, MARGIN + 72, 471, SLATE_800);
-		writeText(page.content(), "Não há categorias de saída para analisar neste período.", REGULAR, 9,
-				MARGIN + 72, 451, SLATE_500);
+		writeText(page.content(), config.emptyTitle(), BOLD, 12, MARGIN + 72, 471, SLATE_800);
+		writeText(page.content(), config.emptySubtitle(), REGULAR, 9, MARGIN + 72, 451, SLATE_500);
+	}
+
+	private PageContext newCommitmentsFirstPage(PDDocument document, User user, String period, String subtitle,
+			BigDecimal totalHorizonExpense, BigDecimal projectedBalance, BigDecimal remainingInstallmentsTotal)
+			throws IOException {
+		PageContext page = newPage(document);
+		drawBrandHeader(page.content(), user, period, "COMPROMISSOS FUTUROS", subtitle, false);
+		drawSectionLabel(page.content(), "VISÃO GERAL", 696);
+		drawCommitmentsSummaryCards(page.content(), totalHorizonExpense, projectedBalance, remainingInstallmentsTotal);
+		drawSectionLabel(page.content(), "PROJEÇÃO MENSAL", 601);
+		writeRightText(page.content(), period, REGULAR, 7.5f, PAGE_WIDTH - MARGIN, 601, SLATE_500);
+		return drawProjectionTableHeader(new PageContext(page.content(), 573));
+	}
+
+	private PageContext newCommitmentsProjectionContinuationPage(PDDocument document, User user, String period)
+			throws IOException {
+		PageContext page = newPage(document);
+		drawBrandHeader(page.content(), user, period, "COMPROMISSOS FUTUROS", "Projeção mensal", true);
+		drawSectionLabel(page.content(), "PROJEÇÃO MENSAL", 728);
+		return drawProjectionTableHeader(new PageContext(page.content(), 700));
+	}
+
+	private PageContext newCommitmentsGroupsContinuationPage(PDDocument document, User user, String period,
+			List<CommitmentGroupSummary> activeGroups) throws IOException {
+		PageContext page = newPage(document);
+		drawBrandHeader(page.content(), user, period, "COMPROMISSOS FUTUROS", "Parcelamentos e recorrências", true);
+		drawActiveGroupsTitle(page.content(), activeGroups, 728);
+		return drawGroupTableHeader(new PageContext(page.content(), 700));
+	}
+
+	private void drawCommitmentsSummaryCards(PDPageContentStream content, BigDecimal totalHorizonExpense,
+			BigDecimal projectedBalance, BigDecimal remainingInstallmentsTotal) throws IOException {
+		float gap = 10;
+		float cardWidth = (CONTENT_WIDTH - (gap * 2)) / 3;
+		drawSummaryCard(content, MARGIN, 620, cardWidth, "SAÍDAS NO HORIZONTE", currency(totalHorizonExpense),
+				ROSE, ROSE_LIGHT);
+		Color balanceColor = projectedBalance.signum() >= 0 ? EMERALD : ROSE;
+		Color balanceBackground = projectedBalance.signum() >= 0 ? EMERALD_LIGHT : ROSE_LIGHT;
+		drawSummaryCard(content, MARGIN + cardWidth + gap, 620, cardWidth, "SALDO PROJETADO",
+				currency(projectedBalance), balanceColor, balanceBackground);
+		drawSummaryCard(content, MARGIN + (cardWidth + gap) * 2, 620, cardWidth, "A QUITAR (PARCELAS)",
+				currency(remainingInstallmentsTotal), BLUE, BLUE_LIGHT);
+	}
+
+	private PageContext drawProjectionTableHeader(PageContext page) throws IOException {
+		String[] headers = { "MÊS", "PARCELADOS", "RECORRENTES", "OUTRAS", "ENTRADAS", "SALDO" };
+		drawTableHeaderRow(page.content(), headers, PROJECTION_COLUMN_WIDTHS, page.y(), 1);
+		return new PageContext(page.content(), page.y() - 27);
+	}
+
+	private PageContext drawProjectionRow(PageContext page, MonthlyCommitment item, int index) throws IOException {
+		float y = page.y();
+		Color rowColor = index % 2 == 0 ? WHITE : SLATE_50;
+		drawRoundedRect(page.content(), MARGIN, y - 21, CONTENT_WIDTH, 25, 5, rowColor, SLATE_100);
+
+		float x = MARGIN;
+		writeText(page.content(), shortMonthYear(item.month()), BOLD, 8, x + 9, y - 9, SLATE_700);
+		x += PROJECTION_COLUMN_WIDTHS[0];
+
+		writeRightText(page.content(), currency(item.installmentExpense()), REGULAR, 7.5f,
+				x + PROJECTION_COLUMN_WIDTHS[1] - 9, y - 9, SLATE_700);
+		x += PROJECTION_COLUMN_WIDTHS[1];
+
+		writeRightText(page.content(), currency(item.recurringExpense()), REGULAR, 7.5f,
+				x + PROJECTION_COLUMN_WIDTHS[2] - 9, y - 9, SLATE_700);
+		x += PROJECTION_COLUMN_WIDTHS[2];
+
+		writeRightText(page.content(), currency(item.otherExpense()), REGULAR, 7.5f,
+				x + PROJECTION_COLUMN_WIDTHS[3] - 9, y - 9, SLATE_500);
+		x += PROJECTION_COLUMN_WIDTHS[3];
+
+		writeRightText(page.content(), currency(item.projectedIncome()), REGULAR, 7.5f,
+				x + PROJECTION_COLUMN_WIDTHS[4] - 9, y - 9, EMERALD);
+		x += PROJECTION_COLUMN_WIDTHS[4];
+
+		Color balanceColor = item.projectedBalance().signum() >= 0 ? EMERALD : ROSE;
+		writeRightText(page.content(), currency(item.projectedBalance()), BOLD, 7.5f,
+				x + PROJECTION_COLUMN_WIDTHS[5] - 9, y - 9, balanceColor);
+
+		return new PageContext(page.content(), y - ROW_HEIGHT);
+	}
+
+	private void drawActiveGroupsTitle(PDPageContentStream content, List<CommitmentGroupSummary> activeGroups, float y)
+			throws IOException {
+		writeText(content, "PARCELAMENTOS E RECORRÊNCIAS ATIVAS", BOLD, 7, MARGIN, y, SLATE_400);
+		long installments = activeGroups.stream()
+				.filter(group -> group.groupType() == TransactionGroupType.INSTALLMENT).count();
+		long recurrences = activeGroups.stream()
+				.filter(group -> group.groupType() == TransactionGroupType.RECURRING).count();
+		String summary = installments + (installments == 1 ? " parcelado - " : " parcelados - ")
+				+ recurrences + (recurrences == 1 ? " recorrente" : " recorrentes");
+		writeRightText(content, summary, REGULAR, 7.5f, PAGE_WIDTH - MARGIN, y, SLATE_500);
+	}
+
+	private PageContext drawGroupTableHeader(PageContext page) throws IOException {
+		String[] headers = { "DESCRIÇÃO / CATEGORIA", "TIPO", "RESTANTE / FIM", "VALOR/MÊS", "SALDO A VENCER" };
+		drawTableHeaderRow(page.content(), headers, GROUP_COLUMN_WIDTHS, page.y(), 3);
+		return new PageContext(page.content(), page.y() - 29);
+	}
+
+	private PageContext drawGroupRow(PageContext page, CommitmentGroupSummary group, int index) throws IOException {
+		float y = page.y();
+		Color rowColor = index % 2 == 0 ? WHITE : SLATE_50;
+		drawRoundedRect(page.content(), MARGIN, y - 34, CONTENT_WIDTH, 38, 6, rowColor, SLATE_100);
+
+		float x = MARGIN;
+		writeText(page.content(), truncate(group.description(), BOLD, 8.5f, GROUP_COLUMN_WIDTHS[0] - 16), BOLD, 8.5f,
+				x + 9, y - 11, SLATE_700);
+		writeText(page.content(), truncate(group.categoryName(), REGULAR, 7f, GROUP_COLUMN_WIDTHS[0] - 16), REGULAR,
+				7f, x + 9, y - 26, SLATE_400);
+		x += GROUP_COLUMN_WIDTHS[0];
+
+		boolean installment = group.groupType() == TransactionGroupType.INSTALLMENT;
+		boolean income = group.transactionType() == TransactionType.INCOME;
+		Color badgeColor = installment ? BLUE : (income ? EMERALD : AMBER);
+		Color badgeBg = installment ? BLUE_LIGHT : (income ? EMERALD_LIGHT : AMBER_LIGHT);
+		String badgeLabel = installment ? "PARCELADO" : (income ? "REC. ENT." : "RECORRENTE");
+		drawRoundedRect(page.content(), x + 6, y - 24, GROUP_COLUMN_WIDTHS[1] - 12, 20, 6, badgeBg, badgeBg);
+		writeCenteredText(page.content(), badgeLabel, BOLD, 6f, x + 6, y - 17, GROUP_COLUMN_WIDTHS[1] - 12,
+				badgeColor);
+		x += GROUP_COLUMN_WIDTHS[1];
+
+		String progressLabel = installment
+				? "Restam " + group.remainingOccurrences() + " de " + group.totalOccurrences()
+				: "Restam " + group.remainingOccurrences() + (group.remainingOccurrences() == 1 ? " mês" : " meses");
+		writeText(page.content(), truncate(progressLabel, BOLD, 7.2f, GROUP_COLUMN_WIDTHS[2] - 14), BOLD, 7.2f,
+				x + 7, y - 11, SLATE_700);
+		writeText(page.content(), "Até " + group.lastDate().format(DATE_FORMAT), REGULAR, 6.8f,
+				x + 7, y - 26, SLATE_400);
+		x += GROUP_COLUMN_WIDTHS[2];
+
+		writeRightText(page.content(), currency(group.nextAmount()), REGULAR, 7.5f,
+				x + GROUP_COLUMN_WIDTHS[3] - 9, y - 17, SLATE_500);
+		x += GROUP_COLUMN_WIDTHS[3];
+
+		Color amountColor = income ? EMERALD : ROSE;
+		writeRightText(page.content(), currency(group.remainingTotal()), BOLD, 7.5f,
+				x + GROUP_COLUMN_WIDTHS[4] - 9, y - 17, amountColor);
+
+		return new PageContext(page.content(), y - CATEGORY_ROW_HEIGHT);
+	}
+
+	private void drawGroupsEmptyState(PageContext page) throws IOException {
+		float boxBottom = page.y() - 96;
+		drawRoundedRect(page.content(), MARGIN, boxBottom, CONTENT_WIDTH, 92, 12, WHITE, SLATE_200);
+		drawRoundedRect(page.content(), MARGIN + 20, boxBottom + 28, 36, 36, 10, BLUE_LIGHT, BLUE_LIGHT);
+		writeCenteredText(page.content(), "-", BOLD, 18, MARGIN + 20, boxBottom + 38, 36, BLUE);
+		writeText(page.content(), "Nenhum compromisso recorrente ou parcelado", BOLD, 11, MARGIN + 72,
+				boxBottom + 50, SLATE_800);
+		writeText(page.content(), "Não há parcelamentos ou recorrências futuras a partir deste mês.", REGULAR, 8.5f,
+				MARGIN + 72, boxBottom + 32, SLATE_500);
+	}
+
+	private void drawTableHeaderRow(PDPageContentStream content, String[] headers, float[] widths, float y,
+			int rightAlignFromIndex) throws IOException {
+		float x = MARGIN;
+		drawRoundedRect(content, MARGIN, y - 21, CONTENT_WIDTH, 25, 7, BLUE_LIGHT, BLUE_LIGHT);
+		for (int index = 0; index < headers.length; index++) {
+			if (index >= rightAlignFromIndex) {
+				writeRightText(content, headers[index], BOLD, 6.5f, x + widths[index] - 9, y - 9, BLUE_DARK);
+			} else {
+				writeText(content, headers[index], BOLD, 6.5f, x + 9, y - 9, BLUE_DARK);
+			}
+			x += widths[index];
+		}
 	}
 
 	private PageContext newPage(PDDocument document) throws IOException {
@@ -446,18 +727,18 @@ public class ReportService {
 	}
 
 	private List<CategoryAnalysis> calculateCategoryAnalysis(List<Transaction> currentTransactions,
-			List<Transaction> previousTransactions) {
+			List<Transaction> previousTransactions, TransactionType type) {
 		Map<String, BigDecimal> currentTotals = new HashMap<>();
 		Map<String, BigDecimal> previousTotals = new HashMap<>();
 		Map<String, Transaction> largestTransactions = new HashMap<>();
 
-		currentTransactions.stream().filter(t -> t.getType() == TransactionType.EXPENSE).forEach(transaction -> {
+		currentTransactions.stream().filter(t -> t.getType() == type).forEach(transaction -> {
 			String category = transaction.getCategory().getName();
 			currentTotals.merge(category, transaction.getAmount(), BigDecimal::add);
 			largestTransactions.merge(category, transaction,
 					(current, candidate) -> candidate.getAmount().compareTo(current.getAmount()) > 0 ? candidate : current);
 		});
-		previousTransactions.stream().filter(t -> t.getType() == TransactionType.EXPENSE)
+		previousTransactions.stream().filter(t -> t.getType() == type)
 				.forEach(transaction -> previousTotals.merge(transaction.getCategory().getName(), transaction.getAmount(),
 						BigDecimal::add));
 
@@ -470,9 +751,102 @@ public class ReportService {
 		}).sorted((left, right) -> right.currentTotal().compareTo(left.currentTotal())).toList();
 	}
 
-	private BigDecimal totalExpenses(List<Transaction> transactions) {
-		return transactions.stream().filter(t -> t.getType() == TransactionType.EXPENSE)
+	private BigDecimal totalByType(List<Transaction> transactions, TransactionType type) {
+		return transactions.stream().filter(t -> t.getType() == type)
 				.map(Transaction::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+	}
+
+	private List<MonthlyCommitment> calculateMonthlyCommitments(YearMonth startMonth, int horizonMonths,
+			List<Transaction> periodTransactions) {
+		Map<YearMonth, List<Transaction>> byMonth = new HashMap<>();
+		for (Transaction transaction : periodTransactions) {
+			byMonth.computeIfAbsent(YearMonth.from(transaction.getDate()), ignored -> new ArrayList<>())
+					.add(transaction);
+		}
+
+		List<MonthlyCommitment> rows = new ArrayList<>(horizonMonths);
+		for (int offset = 0; offset < horizonMonths; offset++) {
+			YearMonth current = startMonth.plusMonths(offset);
+			List<Transaction> monthItems = byMonth.getOrDefault(current, List.of());
+
+			BigDecimal installmentExpense = BigDecimal.ZERO;
+			BigDecimal recurringExpense = BigDecimal.ZERO;
+			BigDecimal otherExpense = BigDecimal.ZERO;
+			BigDecimal projectedIncome = BigDecimal.ZERO;
+
+			for (Transaction item : monthItems) {
+				if (item.getType() == TransactionType.INCOME) {
+					projectedIncome = projectedIncome.add(item.getAmount());
+					continue;
+				}
+				if (item.getGroup() == null) {
+					otherExpense = otherExpense.add(item.getAmount());
+				} else if (item.getGroup().getType() == TransactionGroupType.INSTALLMENT) {
+					installmentExpense = installmentExpense.add(item.getAmount());
+				} else {
+					recurringExpense = recurringExpense.add(item.getAmount());
+				}
+			}
+
+			BigDecimal totalExpense = installmentExpense.add(recurringExpense).add(otherExpense);
+			rows.add(new MonthlyCommitment(current, installmentExpense, recurringExpense, otherExpense, totalExpense,
+					projectedIncome, projectedIncome.subtract(totalExpense)));
+		}
+		return rows;
+	}
+
+	private List<CommitmentGroupSummary> calculateActiveCommitmentGroups(List<Transaction> groupedTransactions,
+			LocalDate startDate) {
+		Map<UUID, List<Transaction>> byGroup = new LinkedHashMap<>();
+		for (Transaction transaction : groupedTransactions) {
+			if (transaction.getGroup() != null) {
+				byGroup.computeIfAbsent(transaction.getGroup().getId(), ignored -> new ArrayList<>()).add(transaction);
+			}
+		}
+
+		List<CommitmentGroupSummary> summaries = new ArrayList<>();
+		for (List<Transaction> groupItems : byGroup.values()) {
+			groupItems.sort(Comparator.comparing(Transaction::getDate).thenComparing(
+					t -> t.getId() != null ? t.getId() : 0L));
+			List<Transaction> upcoming = groupItems.stream()
+					.filter(t -> !t.getDate().isBefore(startDate))
+					.toList();
+			if (upcoming.isEmpty()) {
+				continue;
+			}
+
+			Transaction firstUpcoming = upcoming.get(0);
+			Transaction lastUpcoming = upcoming.get(upcoming.size() - 1);
+			TransactionGroupType groupType = firstUpcoming.getGroup().getType();
+			int totalOccurrences = groupItems.size();
+			if (groupType == TransactionGroupType.INSTALLMENT && firstUpcoming.getGroup().getTotalInstallments() != null) {
+				totalOccurrences = Math.max(totalOccurrences, firstUpcoming.getGroup().getTotalInstallments());
+			}
+			BigDecimal remainingTotal = upcoming.stream().map(Transaction::getAmount)
+					.reduce(BigDecimal.ZERO, BigDecimal::add);
+
+			summaries.add(new CommitmentGroupSummary(
+					stripGroupSuffix(firstUpcoming.getDescription()),
+					firstUpcoming.getCategory().getName(),
+					groupType,
+					firstUpcoming.getType(),
+					upcoming.size(),
+					totalOccurrences,
+					firstUpcoming.getAmount(),
+					remainingTotal,
+					lastUpcoming.getDate()));
+		}
+
+		summaries.sort(Comparator
+				.comparing((CommitmentGroupSummary g) -> g.transactionType() == TransactionType.EXPENSE ? 0 : 1)
+				.thenComparing(CommitmentGroupSummary::remainingTotal, Comparator.reverseOrder())
+				.thenComparing(CommitmentGroupSummary::description, String.CASE_INSENSITIVE_ORDER));
+		return summaries;
+	}
+
+	private String stripGroupSuffix(String description) {
+		if (description == null) return "";
+		return GROUP_SUFFIX.matcher(description.trim()).replaceFirst("").trim();
 	}
 
 	private double percentage(BigDecimal value, BigDecimal total) {
@@ -616,19 +990,30 @@ public class ReportService {
 		return String.format(BRAZIL, "%.1f%%", value);
 	}
 
-	private String expenseVariationLabel(BigDecimal current, BigDecimal previous) {
+	private String variationLabel(BigDecimal current, BigDecimal previous) {
 		if (previous.signum() == 0) return current.signum() == 0 ? "0,0%" : "Nova";
 		double variation = current.subtract(previous).divide(previous, 6, java.math.RoundingMode.HALF_UP)
 				.doubleValue() * 100;
 		return String.format(BRAZIL, "%+.1f%%", variation);
 	}
 
-	private Color expenseVariationColor(BigDecimal current, BigDecimal previous) {
+	private Color variationColor(BigDecimal current, BigDecimal previous, boolean higherIsBetter) {
 		if (previous.signum() == 0) return current.signum() == 0 ? SLATE_500 : BLUE;
 		int comparison = current.compareTo(previous);
-		if (comparison < 0) return EMERALD;
-		if (comparison > 0) return ROSE;
-		return SLATE_500;
+		if (comparison == 0) return SLATE_500;
+		boolean favorable = higherIsBetter ? comparison > 0 : comparison < 0;
+		return favorable ? EMERALD : ROSE;
+	}
+
+	private Color variationBackground(Color variationColor) {
+		if (variationColor == EMERALD) return EMERALD_LIGHT;
+		if (variationColor == ROSE) return ROSE_LIGHT;
+		return BLUE_LIGHT;
+	}
+
+	private String shortMonthYear(YearMonth month) {
+		String shortMonth = capitalize(month.getMonth().getDisplayName(TextStyle.SHORT, BRAZIL)).replace(".", "");
+		return shortMonth + "/" + month.getYear();
 	}
 
 	private String periodLabel(LocalDate month) {
@@ -656,6 +1041,17 @@ public class ReportService {
 
 	private record CategoryAnalysis(String name, BigDecimal currentTotal, BigDecimal previousTotal,
 			double sharePercent, String largestDescription, BigDecimal largestAmount) {}
+
+	private record CategoryReportConfig(TransactionType transactionType, String title, String subtitle,
+			String documentTitlePrefix, String documentSubject, String totalLabel, Color totalColor,
+			Color totalBackground, boolean higherIsBetter, String emptyTitle, String emptySubtitle) {}
+
+	private record MonthlyCommitment(YearMonth month, BigDecimal installmentExpense, BigDecimal recurringExpense,
+			BigDecimal otherExpense, BigDecimal totalExpense, BigDecimal projectedIncome, BigDecimal projectedBalance) {}
+
+	private record CommitmentGroupSummary(String description, String categoryName, TransactionGroupType groupType,
+			TransactionType transactionType, int remainingOccurrences, int totalOccurrences, BigDecimal nextAmount,
+			BigDecimal remainingTotal, LocalDate lastDate) {}
 
 	private record PageContext(PDPageContentStream content, float y) implements AutoCloseable {
 		@Override

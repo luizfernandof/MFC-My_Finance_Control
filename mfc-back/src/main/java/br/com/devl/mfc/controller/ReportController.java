@@ -56,4 +56,27 @@ public class ReportController {
 		return ResponseEntity.ok().header("Content-Disposition",
 				"attachment; filename=gastos_por_categoria_" + month + "_" + year + ".pdf").body(pdfBytes);
 	}
+
+	@GetMapping(value = "/incomes/monthly", produces = MediaType.APPLICATION_PDF_VALUE)
+	@Operation(summary = "Gerar análise mensal de receitas por categoria em PDF")
+	public ResponseEntity<byte[]> generateMonthlyIncomeAnalysisPdf(
+			@Parameter(description = "Mês (1-12)", example = "4") @RequestParam @Min(1) @Max(12) int month,
+			@Parameter(description = "Ano", example = "2026") @RequestParam @Min(2000) @Max(2200) int year) {
+		User user = getAuthenticatedUser();
+		byte[] pdfBytes = reportService.generateMonthlyIncomeAnalysisPdf(user, month, year);
+		return ResponseEntity.ok().header("Content-Disposition",
+				"attachment; filename=receitas_por_categoria_" + month + "_" + year + ".pdf").body(pdfBytes);
+	}
+
+	@GetMapping(value = "/commitments", produces = MediaType.APPLICATION_PDF_VALUE)
+	@Operation(summary = "Gerar relatório de compromissos futuros em PDF")
+	public ResponseEntity<byte[]> generateCommitmentsPdf(
+			@Parameter(description = "Mês inicial (1-12)", example = "4") @RequestParam @Min(1) @Max(12) int month,
+			@Parameter(description = "Ano inicial", example = "2026") @RequestParam @Min(2000) @Max(2200) int year,
+			@Parameter(description = "Horizonte em meses (1-24)", example = "6") @RequestParam(defaultValue = "6") @Min(1) @Max(24) int horizon) {
+		User user = getAuthenticatedUser();
+		byte[] pdfBytes = reportService.generateCommitmentsPdf(user, month, year, horizon);
+		return ResponseEntity.ok().header("Content-Disposition",
+				"attachment; filename=compromissos_futuros_" + month + "_" + year + ".pdf").body(pdfBytes);
+	}
 }

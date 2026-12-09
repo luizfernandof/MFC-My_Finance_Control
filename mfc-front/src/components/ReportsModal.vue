@@ -18,22 +18,40 @@ useEscapeClose(toRef(props, 'show'), () => emit('close'));
 
 const mes = ref(new Date().getMonth() + 1);
 const ano = ref(new Date().getFullYear());
+const horizon = ref(6);
+const horizonOptions = [3, 6, 12, 24];
 const isLoading = ref(false);
 const apiError = ref('');
 
-const reportConfig = computed(() => props.reportType === 'categories'
-  ? {
-      title: 'Gastos por Categoria',
-      description: 'Participação, comparação mensal e maiores despesas.',
-      endpoint: '/reports/categories/monthly',
-      filename: 'gastos_por_categoria'
-    }
-  : {
-      title: 'Extrato Mensal',
-      description: 'Resumo financeiro e todos os lançamentos do período.',
-      endpoint: '/reports/transactions/monthly',
-      filename: 'transacoes'
-    });
+const REPORT_CONFIGS = {
+  transactions: {
+    title: 'Extrato Mensal',
+    description: 'Resumo financeiro e todos os lançamentos do período.',
+    endpoint: '/reports/transactions/monthly',
+    filename: 'transacoes'
+  },
+  categories: {
+    title: 'Gastos por Categoria',
+    description: 'Participação, comparação mensal e maiores despesas.',
+    endpoint: '/reports/categories/monthly',
+    filename: 'gastos_por_categoria'
+  },
+  incomes: {
+    title: 'Receitas por Categoria',
+    description: 'Fontes de renda, participação e comparação mensal.',
+    endpoint: '/reports/incomes/monthly',
+    filename: 'receitas_por_categoria'
+  },
+  commitments: {
+    title: 'Compromissos Futuros',
+    description: 'Parcelamentos, recorrências e projeção de saldo mensal.',
+    endpoint: '/reports/commitments',
+    filename: 'compromissos_futuros',
+    hasHorizon: true
+  }
+};
+
+const reportConfig = computed(() => REPORT_CONFIGS[props.reportType] || REPORT_CONFIGS.transactions);
 
 watch([() => props.show, () => props.reportType], () => {
   apiError.value = '';
@@ -44,8 +62,12 @@ async function generateReport() {
   apiError.value = '';
 
   try {
+    const params = reportConfig.value.hasHorizon
+      ? { month: mes.value, year: ano.value, horizon: horizon.value }
+      : { month: mes.value, year: ano.value };
+
     const response = await api.get(reportConfig.value.endpoint, {
-      params: { month: mes.value, year: ano.value },
+      params,
       responseType: 'blob'
     });
 
@@ -55,7 +77,8 @@ async function generateReport() {
     link.href = url;
 
     const mesLabel = meses.find(m => m.value === Number(mes.value))?.label || mes.value;
-    link.download = `${reportConfig.value.filename}_${mesLabel.toLowerCase()}_${ano.value}.pdf`;
+    const horizonSuffix = reportConfig.value.hasHorizon ? `_${horizon.value}m` : '';
+    link.download = `${reportConfig.value.filename}_${mesLabel.toLowerCase()}_${ano.value}${horizonSuffix}.pdf`;
 
     document.body.appendChild(link);
     link.click();
@@ -117,6 +140,19 @@ async function generateReport() {
               class="w-full px-5 py-4 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-bold text-slate-700 dark:text-slate-200 appearance-none">
               <option v-for="a in anos" :key="a" :value="a">
                 {{ a }}
+              </option>
+            </select>
+            <font-awesome-icon icon="fa-solid fa-chevron-down" class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-300 dark:text-slate-500 pointer-events-none" />
+          </div>
+        </div>
+
+        <div v-if="reportConfig.hasHorizon">
+          <label for="report-horizon" class="block text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2 ml-1">Horizonte</label>
+          <div class="relative">
+            <select id="report-horizon" v-model="horizon"
+              class="w-full px-5 py-4 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-bold text-slate-700 dark:text-slate-200 appearance-none">
+              <option v-for="h in horizonOptions" :key="h" :value="h">
+                {{ h }} meses
               </option>
             </select>
             <font-awesome-icon icon="fa-solid fa-chevron-down" class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-300 dark:text-slate-500 pointer-events-none" />

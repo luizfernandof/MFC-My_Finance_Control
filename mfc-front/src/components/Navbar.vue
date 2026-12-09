@@ -12,6 +12,13 @@ const showReportsModal = ref(false);
 const isReportsSubmenuOpen = ref(false);
 const selectedReportType = ref('transactions');
 
+const reportMenuItems = [
+  { type: 'transactions', label: 'Extrato Mensal', icon: 'fa-solid fa-calendar-alt' },
+  { type: 'categories', label: 'Gastos por Categoria', icon: 'fa-solid fa-chart-pie' },
+  { type: 'incomes', label: 'Receitas por Categoria', icon: 'fa-solid fa-coins' },
+  { type: 'commitments', label: 'Compromissos Futuros', icon: 'fa-solid fa-repeat' }
+];
+
 function openReport(type) {
   selectedReportType.value = type;
   showReportsModal.value = true;
@@ -75,18 +82,13 @@ const closeMenu = () => {
                 <font-awesome-icon icon="fa-solid fa-chevron-down" class="text-[10px] ml-0.5 transition-transform" :class="{ 'rotate-180': isReportsSubmenuOpen }" />
               </button>
               <div v-show="isReportsSubmenuOpen"
-                class="absolute top-full left-0 pt-1 min-w-[200px] z-50"
+                class="absolute top-full left-0 pt-1 min-w-[235px] z-50"
                 @mouseenter="isReportsSubmenuOpen = true">
                 <div class="bg-blue-700 dark:bg-slate-700 rounded-xl shadow-lg overflow-hidden">
-                  <button @click="openReport('transactions')"
-                    class="w-full text-left text-blue-100 hover:text-white hover:bg-blue-800 dark:hover:bg-slate-600 px-4 py-3 text-sm font-bold transition-all flex items-center gap-2">
-                    <font-awesome-icon icon="fa-solid fa-calendar-alt" />
-                    Extrato Mensal
-                  </button>
-                  <button @click="openReport('categories')"
-                    class="w-full text-left text-blue-100 hover:text-white hover:bg-blue-800 dark:hover:bg-slate-600 px-4 py-3 text-sm font-bold transition-all flex items-center gap-2">
-                    <font-awesome-icon icon="fa-solid fa-chart-pie" />
-                    Gastos por Categoria
+                  <button v-for="item in reportMenuItems" :key="item.type" @click="openReport(item.type)"
+                    class="w-full text-left text-blue-100 hover:text-white hover:bg-blue-800 dark:hover:bg-slate-600 px-4 py-3 text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap">
+                    <font-awesome-icon :icon="item.icon" />
+                    {{ item.label }}
                   </button>
                 </div>
               </div>
@@ -138,15 +140,10 @@ const closeMenu = () => {
             <font-awesome-icon icon="fa-solid fa-chevron-down" class="text-xs transition-transform" :class="{ 'rotate-180': isReportsSubmenuOpen }" />
           </button>
           <div v-show="isReportsSubmenuOpen" class="ml-4">
-            <button @click="openReport('transactions')"
+            <button v-for="item in reportMenuItems" :key="item.type" @click="openReport(item.type)"
               class="w-full text-left text-blue-100 dark:text-slate-300 px-4 py-3 rounded-xl text-base font-bold hover:bg-blue-800 dark:hover:bg-slate-600 flex items-center gap-2">
-              <font-awesome-icon icon="fa-solid fa-calendar-alt" />
-              Extrato Mensal
-            </button>
-            <button @click="openReport('categories')"
-              class="w-full text-left text-blue-100 dark:text-slate-300 px-4 py-3 rounded-xl text-base font-bold hover:bg-blue-800 dark:hover:bg-slate-600 flex items-center gap-2">
-              <font-awesome-icon icon="fa-solid fa-chart-pie" />
-              Gastos por Categoria
+              <font-awesome-icon :icon="item.icon" />
+              {{ item.label }}
             </button>
           </div>
         </div>

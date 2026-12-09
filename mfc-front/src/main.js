@@ -40,7 +40,8 @@ import {
   faArrowDown,
   faDownload,
   faArrowRightLong,
-  faMagnifyingGlass
+  faMagnifyingGlass,
+  faCoins
 } from '@fortawesome/free-solid-svg-icons'
 
 // 3. Adicionando à biblioteca global
@@ -76,7 +77,8 @@ library.add(
   faArrowDown,
   faDownload,
   faArrowRightLong,
-  faMagnifyingGlass
+  faMagnifyingGlass,
+  faCoins
 )
 
 const app = createApp(App)
