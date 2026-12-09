@@ -25,7 +25,12 @@ jobs:
           java-version: '17'
           cache: maven
       - name: Testar e empacotar backend
-        run: ./mvnw verify --batch-mode
+        run: |
+          if command -v mvn >/dev/null; then
+            mvn verify --batch-mode
+          else
+            ./mvnw verify --batch-mode
+          fi
 
   frontend:
     runs-on: ubuntu-latest

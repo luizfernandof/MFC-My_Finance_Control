@@ -3,7 +3,7 @@ WORKDIR /app
 COPY pom.xml mvnw ./
 COPY .mvn .mvn
 COPY src src
-RUN ./mvnw verify --batch-mode
+RUN mvn verify --batch-mode
 
 FROM eclipse-temurin:17-jre-jammy
 WORKDIR /app
