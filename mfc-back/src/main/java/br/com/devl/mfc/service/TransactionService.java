@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.devl.mfc.auth.entity.User;
+import br.com.devl.mfc.dto.TransactionFilterDTO;
 import br.com.devl.mfc.dto.TransactionRequestDTO;
 import br.com.devl.mfc.dto.TransactionResponseDTO;
 import br.com.devl.mfc.entity.Category;
@@ -23,6 +24,7 @@ import br.com.devl.mfc.exception.BusinessException;
 import br.com.devl.mfc.repository.CategoryRepository;
 import br.com.devl.mfc.repository.TransactionGroupRepository;
 import br.com.devl.mfc.repository.TransactionRepository;
+import br.com.devl.mfc.repository.TransactionSpecifications;
 
 @Service
 public class TransactionService {
@@ -103,7 +105,14 @@ public class TransactionService {
 	@Transactional(readOnly = true)
 	public Page<TransactionResponseDTO> list(User user, int month, int year, String search, Pageable pageable) {
 		String normalizedSearch = search == null ? "" : search.trim();
-		return transactionRepository.findByUserAndMonthAndYear(user, month, year, normalizedSearch, pageable)
+		return list(user, new TransactionFilterDTO(month, year, normalizedSearch, null, null, null, null, null, null,
+				null), pageable);
+	}
+
+	@Transactional(readOnly = true)
+	public Page<TransactionResponseDTO> list(User user, TransactionFilterDTO filter, Pageable pageable) {
+		validateFilter(filter);
+		return transactionRepository.findAll(TransactionSpecifications.withFilters(user, filter), pageable)
 				.map(this::toResponseDTO);
 	}
 
@@ -170,6 +179,27 @@ public class TransactionService {
 					HttpStatus.BAD_REQUEST);
 		}
 		transactionRepository.deleteByGroupAndUser(transaction.getGroup(), user, Instant.now());
+	}
+
+	private void validateFilter(TransactionFilterDTO filter) {
+		boolean hasMonth = filter.month() != null;
+		boolean hasYear = filter.year() != null;
+		if (hasMonth != hasYear) {
+			throw new BusinessException("INVALID_PERIOD", "Informe o mês e o ano para filtrar o período.",
+					HttpStatus.BAD_REQUEST);
+		}
+
+		if (filter.startDate() != null && filter.endDate() != null
+				&& filter.startDate().isAfter(filter.endDate())) {
+			throw new BusinessException("INVALID_PERIOD", "A data inicial não pode ser posterior à data final.",
+					HttpStatus.BAD_REQUEST);
+		}
+
+		if (filter.minAmount() != null && filter.maxAmount() != null
+				&& filter.minAmount().compareTo(filter.maxAmount()) > 0) {
+			throw new BusinessException("INVALID_AMOUNT_RANGE", "O valor mínimo não pode ser maior que o valor máximo.",
+					HttpStatus.BAD_REQUEST);
+		}
 	}
 
 	private TransactionResponseDTO toResponseDTO(Transaction transaction) {

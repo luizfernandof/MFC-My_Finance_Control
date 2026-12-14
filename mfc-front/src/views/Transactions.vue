@@ -1,10 +1,11 @@
 <script setup>
-import { ref, onBeforeUnmount, onMounted, watch } from 'vue';
+import { ref, computed, onBeforeUnmount, onMounted, watch } from 'vue';
 import api from '../services/api';
 import { useBreakpoint } from '../composables/useBreakpoint';
 
 import TransactionTableDesktop from '../components/TransactionTableDesktop.vue';
 import TransactionCardsMobile from '../components/TransactionCardsMobile.vue';
+import TransactionFilters from '../components/TransactionFilters.vue';
 import TransactionModal from '../components/TransactionModal.vue';
 import ConfirmModal from '../components/ConfirmModal.vue';
 import GroupDeleteModal from '../components/GroupDeleteModal.vue';
@@ -12,6 +13,9 @@ import PaginationControls from '../components/PaginationControls.vue';
 import { months, years } from '../composables/usePeriodOptions';
 import { getApiErrorMessage } from '../utils/apiError';
 import { parsePageResponse } from '../utils/page';
+import {
+  buildTransactionParams, countActiveFilters, emptyTransactionFilters, formatPeriodLabel, periodModes
+} from '../utils/transactionFilters';
 
 const { isMobile } = useBreakpoint();
 
@@ -20,6 +24,23 @@ const categories = ref([]);
 const selectedMonth = ref(new Date().getMonth() + 1);
 const selectedYear = ref(new Date().getFullYear());
 const searchTerm = ref('');
+
+const periodMode = ref('month');
+const startDate = ref('');
+const endDate = ref('');
+const showFilters = ref(false);
+const filters = ref(emptyTransactionFilters());
+const activeFilterCount = computed(() => countActiveFilters(filters.value));
+const periodLabel = computed(() => periodMode.value === 'month'
+  ? `${months[selectedMonth.value - 1].label} ${selectedYear.value}`
+  : formatPeriodLabel(startDate.value, endDate.value));
+const minDate = `${years[years.length - 1]}-01-01`;
+const maxDate = `${years[0]}-12-31`;
+const emptyMessage = computed(() => {
+  if (activeFilterCount.value) return 'Nenhuma transação encontrada para os filtros aplicados neste período.';
+  if (searchTerm.value.trim()) return 'Nenhuma transação encontrada para a busca neste período.';
+  return 'Nenhuma transação encontrada para este período.';
+});
 
 const selectedSort = ref('date,desc');
 const sortOptions = [
@@ -43,7 +64,7 @@ const showGroupDeleteModal = ref(false);
 const transactionToDelete = ref(null);
 const loadError = ref('');
 let requestSequence = 0;
-let searchDebounce;
+let reloadDebounce;
 
 const initialForm = {
   id: null, description: '', amount: '', date: new Date().toISOString().split('T')[0],
@@ -65,14 +86,18 @@ async function fetchTransactions() {
 	  loading.value = true;
 	  loadError.value = '';
   try {
-    const params = {
+    const params = buildTransactionParams({
+      periodMode: periodMode.value,
       month: selectedMonth.value,
       year: selectedYear.value,
-      search: searchTerm.value.trim(),
+      startDate: startDate.value,
+      endDate: endDate.value,
+      search: searchTerm.value,
+      filters: filters.value,
       page: currentPage.value,
       size: pageSize.value,
       sort: selectedSort.value
-    };
+    });
 
     const responseTransactions = await api.get('/transactions', { params });
 
@@ -94,22 +119,30 @@ async function fetchTransactions() {
 	  }
 }
 
-watch([selectedMonth, selectedYear, pageSize, selectedSort], () => {
-	  if (currentPage.value === 0) fetchTransactions();
-	  else currentPage.value = 0;
-});
+function reloadFromFirstPage() {
+  if (currentPage.value === 0) fetchTransactions();
+  else currentPage.value = 0;
+}
+
+function switchPeriodMode(mode) {
+  periodMode.value = mode;
+  if (mode === 'range' && !startDate.value && !endDate.value) {
+    const lastDay = new Date(selectedYear.value, selectedMonth.value, 0).getDate();
+    startDate.value = `${selectedYear.value}-${String(selectedMonth.value).padStart(2, '0')}-01`;
+    endDate.value = `${selectedYear.value}-${String(selectedMonth.value).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+  }
+}
+
+watch([selectedMonth, selectedYear, periodMode, pageSize, selectedSort], reloadFromFirstPage);
 
 watch(currentPage, fetchTransactions);
 
-watch(searchTerm, () => {
-  clearTimeout(searchDebounce);
-  searchDebounce = setTimeout(() => {
-    if (currentPage.value === 0) fetchTransactions();
-    else currentPage.value = 0;
-  }, 350);
+watch([searchTerm, startDate, endDate, filters], () => {
+  clearTimeout(reloadDebounce);
+  reloadDebounce = setTimeout(reloadFromFirstPage, 350);
 });
 
-onBeforeUnmount(() => clearTimeout(searchDebounce));
+onBeforeUnmount(() => clearTimeout(reloadDebounce));
 
 function openCreate() {
 	  apiErrorMessage.value = '';
@@ -177,7 +210,7 @@ onMounted(async () => {
           Transações
         </h2>
         <p class="text-slate-400 dark:text-slate-500 text-[9px] font-black uppercase tracking-[0.2em]">
-          {{ months[selectedMonth - 1].label }} {{ selectedYear }}
+          {{ periodLabel }}
         </p>
       </div>
 
@@ -191,16 +224,28 @@ onMounted(async () => {
           </select>
         </div>
 
-        <div class="flex items-center gap-1 bg-white dark:bg-slate-800 px-3 py-1 rounded-lg shadow-sm border border-slate-100 dark:border-slate-700 h-9">
-          <select v-model="selectedMonth"
-            class="bg-transparent text-sm font-medium outline-none w-20 text-center appearance-none cursor-pointer dark:text-slate-300">
-            <option v-for="m in months" :key="m.value" :value="m.value">{{ m.label }}</option>
-          </select>
-          <div class="w-px h-4 bg-slate-200 dark:bg-slate-600"></div>
-          <select v-model="selectedYear"
-            class="bg-transparent text-sm font-medium outline-none text-center appearance-none w-14 cursor-pointer dark:text-slate-300">
-            <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
-          </select>
+        <div class="flex items-center gap-2 bg-white dark:bg-slate-800 px-1.5 py-1 rounded-lg shadow-sm border border-slate-100 dark:border-slate-700 h-9">
+          <div role="group" aria-label="Tipo de período" class="flex items-center h-full rounded-md bg-slate-100 dark:bg-slate-700/60 p-0.5">
+            <button v-for="mode in periodModes" :key="mode.value" type="button" :aria-pressed="periodMode === mode.value"
+              @click="switchPeriodMode(mode.value)"
+              class="h-full px-2.5 rounded text-[10px] font-black uppercase tracking-wide transition-all cursor-pointer"
+              :class="periodMode === mode.value
+                ? 'bg-white dark:bg-slate-600 shadow-sm text-blue-600 dark:text-blue-400'
+                : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'">
+              {{ mode.label }}
+            </button>
+          </div>
+          <template v-if="periodMode === 'month'">
+            <select v-model="selectedMonth" aria-label="Mês"
+              class="bg-transparent text-sm font-medium outline-none w-20 text-center appearance-none cursor-pointer dark:text-slate-300">
+              <option v-for="m in months" :key="m.value" :value="m.value">{{ m.label }}</option>
+            </select>
+            <div class="w-px h-4 bg-slate-200 dark:bg-slate-600"></div>
+            <select v-model="selectedYear" aria-label="Ano"
+              class="bg-transparent text-sm font-medium outline-none text-center appearance-none w-14 cursor-pointer dark:text-slate-300">
+              <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
+            </select>
+          </template>
         </div>
 
         <button @click="openCreate"
@@ -211,6 +256,15 @@ onMounted(async () => {
 
       </div>
 	    </div>
+
+    <div v-if="periodMode === 'range'" class="mb-3 flex flex-wrap items-center gap-2">
+      <label for="period-start-date" class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide">De</label>
+      <input id="period-start-date" v-model="startDate" type="date" :min="minDate" :max="endDate || maxDate"
+        class="h-9 rounded-lg border border-slate-100 bg-white px-3 text-sm font-medium text-slate-700 outline-none cursor-pointer focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" />
+      <label for="period-end-date" class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Até</label>
+      <input id="period-end-date" v-model="endDate" type="date" :min="startDate || minDate" :max="maxDate"
+        class="h-9 rounded-lg border border-slate-100 bg-white px-3 text-sm font-medium text-slate-700 outline-none cursor-pointer focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" />
+    </div>
 
     <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div class="relative w-full sm:max-w-lg">
@@ -224,10 +278,26 @@ onMounted(async () => {
           class="h-11 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition-all placeholder:text-slate-300 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-500"
         />
       </div>
-      <span class="text-xs font-medium text-slate-400 dark:text-slate-500">
-        {{ totalElements }} {{ totalElements === 1 ? 'transação' : 'transações' }}
-      </span>
+      <div class="flex items-center justify-between gap-2 sm:justify-end">
+        <button type="button" @click="showFilters = !showFilters" :aria-expanded="showFilters" aria-controls="transaction-filters"
+          class="h-11 px-4 rounded-xl border shadow-sm flex items-center justify-center gap-2 text-xs font-semibold uppercase transition-all cursor-pointer active:scale-95"
+          :class="showFilters || activeFilterCount
+            ? 'border-blue-400 bg-blue-50 text-blue-600 dark:border-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
+            : 'border-slate-200 bg-white text-slate-600 hover:border-blue-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'">
+          <font-awesome-icon icon="fa-solid fa-sliders" class="text-sm" />
+          <span class="hidden sm:inline">Filtros</span>
+          <span v-if="activeFilterCount" class="min-w-5 h-5 px-1.5 rounded-full bg-blue-600 dark:bg-blue-500 text-white text-[10px] font-black grid place-items-center">
+            {{ activeFilterCount }}
+          </span>
+        </button>
+        <span class="text-xs font-medium text-slate-400 dark:text-slate-500">
+          {{ totalElements }} {{ totalElements === 1 ? 'transação' : 'transações' }}
+        </span>
+      </div>
     </div>
+
+    <TransactionFilters id="transaction-filters" v-model="filters" :categories="categories" :visible="showFilters"
+      @clear="filters = emptyTransactionFilters()" />
 
 	    <div v-if="loadError" role="alert" class="mb-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-600 dark:border-rose-800 dark:bg-rose-900/20 dark:text-rose-400">
 	      {{ loadError }}
@@ -237,7 +307,7 @@ onMounted(async () => {
 	      Carregando transações...
 	    </div>
 	    <div v-else-if="transactions.length === 0" class="rounded-2xl border border-dashed border-slate-200 py-16 text-center text-sm text-slate-400 dark:border-slate-700">
-	      {{ searchTerm.trim() ? 'Nenhuma transação encontrada para a busca neste período.' : 'Nenhuma transação encontrada para este período.' }}
+	      {{ emptyMessage }}
 	    </div>
 	    <div v-else>
       <TransactionTableDesktop v-if="!isMobile" :transactions="transactions" @edit="prepareEdit"

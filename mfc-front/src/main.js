@@ -41,6 +41,7 @@ import {
   faDownload,
   faArrowRightLong,
   faMagnifyingGlass,
+  faSliders,
   faCoins
 } from '@fortawesome/free-solid-svg-icons'
 
@@ -78,6 +79,7 @@ library.add(
   faDownload,
   faArrowRightLong,
   faMagnifyingGlass,
+  faSliders,
   faCoins
 )
 

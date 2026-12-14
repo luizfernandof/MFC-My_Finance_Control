@@ -3,6 +3,7 @@ package br.com.devl.mfc.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -19,13 +20,21 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 
 import br.com.devl.mfc.auth.entity.User;
+import br.com.devl.mfc.dto.TransactionFilterDTO;
 import br.com.devl.mfc.dto.TransactionRequestDTO;
 import br.com.devl.mfc.entity.Category;
 import br.com.devl.mfc.entity.Transaction;
 import br.com.devl.mfc.entity.TransactionGroup;
 import br.com.devl.mfc.enums.CategoryType;
+import br.com.devl.mfc.enums.TransactionGroupFilter;
 import br.com.devl.mfc.enums.TransactionType;
 import br.com.devl.mfc.exception.BusinessException;
 import br.com.devl.mfc.repository.CategoryRepository;
@@ -94,6 +103,51 @@ class TransactionServiceTest {
 
 		verify(transactionGroupRepository, never()).save(any());
 		verify(transactionRepository, never()).save(any());
+	}
+
+	@Test
+	void rejectsIncompleteOrInvertedPeriodWhenListing() {
+		PageRequest pageable = PageRequest.of(0, 10);
+
+		assertThatThrownBy(() -> service.list(user, filter(5, null, null, null, null, null), pageable))
+				.isInstanceOf(BusinessException.class)
+				.hasMessageContaining("mês e o ano");
+		assertThatThrownBy(() -> service.list(user,
+				filter(null, null, LocalDate.of(2026, 2, 10), LocalDate.of(2026, 1, 10), null, null), pageable))
+				.isInstanceOf(BusinessException.class)
+				.hasMessageContaining("data inicial");
+
+		verify(transactionRepository, never()).findAll(any(Specification.class), any(Pageable.class));
+	}
+
+	@Test
+	void rejectsInvertedAmountRangeWhenListing() {
+		PageRequest pageable = PageRequest.of(0, 10);
+
+		assertThatThrownBy(() -> service.list(user,
+				filter(null, null, null, null, new BigDecimal("50.00"), new BigDecimal("10.00")), pageable))
+				.isInstanceOf(BusinessException.class)
+				.hasMessageContaining("valor mínimo");
+
+		verify(transactionRepository, never()).findAll(any(Specification.class), any(Pageable.class));
+	}
+
+	@Test
+	void listsUsingTheFilterSpecificationAndKeepsTheRequestedPagination() {
+		PageRequest pageable = PageRequest.of(2, 5, Sort.by("amount").descending());
+		Page<Transaction> expected = new PageImpl<>(List.of(), pageable, 11);
+		when(transactionRepository.findAll(any(Specification.class), eq(pageable))).thenReturn(expected);
+
+		var page = service.list(user, filter(1, 2026, null, null, new BigDecimal("10.00"), null), pageable);
+
+		assertThat(page).isEqualTo(expected);
+		assertThat(page.getTotalElements()).isEqualTo(11);
+	}
+
+	private TransactionFilterDTO filter(Integer month, Integer year, LocalDate startDate, LocalDate endDate,
+			BigDecimal minAmount, BigDecimal maxAmount) {
+		return new TransactionFilterDTO(month, year, "", TransactionType.EXPENSE, 9L, minAmount, maxAmount, startDate,
+				endDate, TransactionGroupFilter.INSTALLMENT);
 	}
 
 	private TransactionRequestDTO request(BigDecimal amount, Integer installments, boolean recurring,

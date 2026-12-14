@@ -28,6 +28,7 @@ Sistema completo de controle financeiro pessoal com dashboard interativo, gestã
 - **Últimas transações** — Acesso rápido direto no dashboard
 - **Exportar PDF** — Relatório mensal com um clique
 - **CRUD completo** — Transações com parcelamento e recorrência
+- **Filtros avançados** — Tipo, categoria, lançamento (parcelado, recorrente ou avulso) e faixa de valor, por mês ou intervalo de datas
 - **Soft delete** — Dados excluídos são preservados, não removidos
 - **JWT** — Access + refresh token com roles (USER/ADMIN)
 - **Tema claro/escuro** — Alternância instantânea com persistência
@@ -98,7 +99,7 @@ Acesse `http://localhost`.
 | `POST` | `/api/auth/logout` | Logout |
 | `GET` | `/api/dashboard/summary` | Resumo mensal |
 | `GET` | `/api/dashboard/monthly-trend` | Tendência 6 meses |
-| `GET` | `/api/transactions` | Listar (paginado) |
+| `GET` | `/api/transactions` | Listar (paginado). Envie `month` + `year` ou `startDate`/`endDate`; filtros opcionais: `search`, `type`, `categoryId`, `group` (`INSTALLMENT`, `RECURRING`, `NONE`), `minAmount`, `maxAmount` |
 | `POST` | `/api/transactions` | Criar |
 | `PUT` | `/api/transactions/{id}` | Editar |
 | `DELETE` | `/api/transactions/{id}` | Excluir |
