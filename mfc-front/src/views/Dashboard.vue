@@ -268,18 +268,18 @@ const categoryColors = ['#6366f1', '#10b981', '#f59e0b'];
       </div>
 
       <div class="flex items-center gap-2 flex-wrap">
-        <div class="flex items-center gap-1 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-lg shadow-sm border border-slate-100 dark:border-slate-700 h-9">
-          <select v-model="selectedMonth" class="bg-transparent text-sm font-medium outline-none w-20 text-center appearance-none cursor-pointer dark:text-slate-300">
+        <div class="flex items-center gap-1 bg-white dark:bg-slate-800 px-2 py-0.5 rounded-lg shadow-sm border border-slate-100 dark:border-slate-700 h-8">
+          <select v-model="selectedMonth" class="bg-transparent text-xs font-medium outline-none w-16 text-center appearance-none cursor-pointer dark:text-slate-300">
             <option v-for="m in months" :key="m.value" :value="m.value">{{ m.label }}</option>
           </select>
-          <div class="w-px h-4 bg-slate-200 dark:bg-slate-600"></div>
-          <select v-model="selectedYear" class="bg-transparent text-sm font-medium outline-none text-center appearance-none w-14 cursor-pointer dark:text-slate-300">
+          <div class="w-px h-3 bg-slate-200 dark:bg-slate-600"></div>
+          <select v-model="selectedYear" class="bg-transparent text-xs font-medium outline-none text-center appearance-none w-12 cursor-pointer dark:text-slate-300">
             <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
           </select>
         </div>
 
         <button @click="exportPdf" :disabled="exporting"
-          class="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg shadow-sm text-xs font-semibold flex items-center gap-1.5 h-9 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95">
+          class="bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 text-white px-2.5 py-0.5 rounded-lg shadow-sm text-[10px] font-semibold uppercase flex items-center gap-1.5 h-8 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95">
           <font-awesome-icon v-if="!exporting" icon="fa-solid fa-download" />
           <font-awesome-icon v-else icon="fa-solid fa-spinner" spin />
           <span class="hidden sm:inline">PDF</span>

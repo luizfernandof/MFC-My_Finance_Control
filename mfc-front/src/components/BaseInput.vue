@@ -9,7 +9,8 @@ defineProps({
   type: { type: String, default: 'text' },
   placeholder: String,
   error: String,
-  required: Boolean
+  required: Boolean,
+  compact: Boolean
 });
 
 defineEmits(['update:modelValue']);
@@ -19,7 +20,10 @@ const inputId = useId();
 
 <template>
   <div class="w-full">
-	    <label v-if="label" :for="inputId" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 ml-1">
+	    <label v-if="label" :for="inputId"
+	      :class="compact
+	        ? 'block text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-1 ml-1'
+	        : 'block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 ml-1'">
       {{ label }}
     </label>
 
@@ -38,7 +42,10 @@ const inputId = useId();
           error
             ? 'border-rose-400 bg-rose-50 dark:bg-rose-900/20 focus:ring-rose-500 text-rose-900 dark:text-rose-300'
             : 'border-slate-200 bg-slate-50 dark:bg-slate-700 dark:border-slate-600 focus:ring-blue-500 text-slate-700 dark:text-slate-200',
-          'w-full px-4 py-3 border rounded-xl focus:ring-2 focus:bg-white dark:focus:bg-slate-600 outline-none transition-all placeholder:text-slate-300 dark:placeholder:text-slate-500',
+          compact
+            ? 'px-3 py-2 text-xs rounded-lg'
+            : 'px-4 py-3 rounded-xl',
+          'w-full border focus:ring-2 focus:bg-white dark:focus:bg-slate-600 outline-none transition-all placeholder:text-slate-300 dark:placeholder:text-slate-500',
           $slots.suffix ? 'pr-10' : ''
         ]"
       />

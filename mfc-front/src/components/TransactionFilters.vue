@@ -46,55 +46,55 @@ function updateType(type) {
 
 <template>
   <transition name="fade">
-    <div v-if="visible" class="mb-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
-      <div class="grid grid-cols-2 gap-3 lg:grid-cols-6">
+    <div v-if="visible" class="mb-3 rounded-xl border border-slate-100 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+      <div class="grid grid-cols-2 gap-2 lg:grid-cols-6">
         <div>
-          <label for="transaction-filter-type" class="mb-2 ml-1 block text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Tipo</label>
+          <label for="transaction-filter-type" class="mb-1 ml-1 block text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Tipo</label>
           <div class="relative">
             <select id="transaction-filter-type" :value="modelValue.type" aria-label="Filtrar por tipo"
-              class="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm leading-6 font-bold text-slate-700 outline-none transition-all focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
+              class="w-full cursor-pointer appearance-none rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-700 outline-none transition-all focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
               @change="updateType($event.target.value)">
               <option value="">Todos</option>
               <option v-for="option in typeOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>
-            <font-awesome-icon icon="fa-solid fa-chevron-down" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-300 dark:text-slate-500" />
+            <font-awesome-icon icon="fa-solid fa-chevron-down" class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-300 dark:text-slate-500" />
           </div>
         </div>
 
         <div>
-          <label for="transaction-filter-category" class="mb-2 ml-1 block text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Categoria</label>
+          <label for="transaction-filter-category" class="mb-1 ml-1 block text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Categoria</label>
           <div class="relative">
             <select id="transaction-filter-category" :value="selectedCategoryId" aria-label="Filtrar por categoria"
-              class="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm leading-6 font-bold text-slate-700 outline-none transition-all focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
+              class="w-full cursor-pointer appearance-none rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-700 outline-none transition-all focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
               @change="updateField('categoryId', $event.target.value)">
               <option value="">Todas</option>
               <option v-for="category in availableCategories" :key="category.id" :value="category.id">{{ category.name }}</option>
             </select>
-            <font-awesome-icon icon="fa-solid fa-chevron-down" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-300 dark:text-slate-500" />
+            <font-awesome-icon icon="fa-solid fa-chevron-down" class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-300 dark:text-slate-500" />
           </div>
         </div>
 
         <div class="col-span-2 lg:col-span-1">
-          <label for="transaction-filter-group" class="mb-2 ml-1 block text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Lançamento</label>
+          <label for="transaction-filter-group" class="mb-1 ml-1 block text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Lançamento</label>
           <div class="relative">
             <select id="transaction-filter-group" :value="modelValue.group" aria-label="Filtrar por tipo de lançamento"
-              class="w-full cursor-pointer appearance-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-sm leading-6 font-bold text-slate-700 outline-none transition-all focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
+              class="w-full cursor-pointer appearance-none rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-700 outline-none transition-all focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
               @change="updateField('group', $event.target.value)">
               <option value="">Todos</option>
               <option v-for="option in groupOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>
-            <font-awesome-icon icon="fa-solid fa-chevron-down" class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-300 dark:text-slate-500" />
+            <font-awesome-icon icon="fa-solid fa-chevron-down" class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-300 dark:text-slate-500" />
           </div>
         </div>
 
-        <BaseInput label="Valor mín. (R$)" aria-label="Filtrar por valor mínimo" :model-value="modelValue.minAmount" placeholder="0,00"
+        <BaseInput compact label="Valor mín. (R$)" aria-label="Filtrar por valor mínimo" :model-value="modelValue.minAmount" placeholder="0,00"
           inputmode="decimal" @update:model-value="updateField('minAmount', $event)" />
-        <BaseInput label="Valor máx. (R$)" aria-label="Filtrar por valor máximo" :model-value="modelValue.maxAmount" placeholder="0,00"
+        <BaseInput compact label="Valor máx. (R$)" aria-label="Filtrar por valor máximo" :model-value="modelValue.maxAmount" placeholder="0,00"
           inputmode="decimal" @update:model-value="updateField('maxAmount', $event)" />
 
         <button v-if="activeCount" type="button" aria-label="Limpar filtros" @click="emit('clear')"
-          class="col-span-2 flex items-center justify-center gap-2 self-end rounded-xl border border-dashed border-slate-200 py-3 text-[10px] leading-6 font-black uppercase tracking-widest text-slate-500 transition-colors hover:bg-slate-50 hover:text-rose-500 dark:border-slate-600 dark:text-slate-400 hover:dark:bg-slate-700 lg:col-span-1">
-          <font-awesome-icon icon="fa-solid fa-xmark" class="text-sm" />
+          class="col-span-2 flex items-center justify-center gap-1.5 self-end rounded-lg border border-dashed border-slate-200 py-2 text-[9px] font-black uppercase tracking-widest text-slate-500 transition-colors hover:bg-slate-50 hover:text-rose-500 dark:border-slate-600 dark:text-slate-400 hover:dark:bg-slate-700 lg:col-span-1">
+          <font-awesome-icon icon="fa-solid fa-xmark" class="text-xs" />
           Limpar
         </button>
       </div>

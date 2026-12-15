@@ -216,19 +216,19 @@ onMounted(async () => {
 
       <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
         <div v-if="!isMobile"
-          class="flex items-center bg-white dark:bg-slate-800 px-3 py-1 rounded-lg border border-slate-100 dark:border-slate-700 shadow-sm h-9">
-          <span class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide mr-2">Ordenar</span>
+          class="flex items-center bg-white dark:bg-slate-800 px-2 py-0.5 rounded-lg border border-slate-100 dark:border-slate-700 shadow-sm h-8">
+          <span class="text-[9px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide mr-1.5">Ordenar</span>
           <select v-model="selectedSort"
-            class="bg-transparent text-sm font-medium outline-none cursor-pointer text-blue-600 dark:text-blue-400 appearance-none w-28">
+            class="bg-transparent text-xs font-medium outline-none cursor-pointer text-blue-600 dark:text-blue-400 appearance-none w-24">
             <option v-for="opt in sortOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
           </select>
         </div>
 
-        <div class="flex items-center gap-2 bg-white dark:bg-slate-800 px-1.5 py-1 rounded-lg shadow-sm border border-slate-100 dark:border-slate-700 h-9">
+        <div class="flex items-center gap-1.5 bg-white dark:bg-slate-800 px-1 py-0.5 rounded-lg shadow-sm border border-slate-100 dark:border-slate-700 h-8">
           <div role="group" aria-label="Tipo de período" class="flex items-center h-full rounded-md bg-slate-100 dark:bg-slate-700/60 p-0.5">
             <button v-for="mode in periodModes" :key="mode.value" type="button" :aria-pressed="periodMode === mode.value"
               @click="switchPeriodMode(mode.value)"
-              class="h-full px-2.5 rounded text-[10px] font-black uppercase tracking-wide transition-all cursor-pointer"
+              class="h-full px-2 rounded text-[9px] font-black uppercase tracking-wide transition-all cursor-pointer"
               :class="periodMode === mode.value
                 ? 'bg-white dark:bg-slate-600 shadow-sm text-blue-600 dark:text-blue-400'
                 : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'">
@@ -237,12 +237,12 @@ onMounted(async () => {
           </div>
           <template v-if="periodMode === 'month'">
             <select v-model="selectedMonth" aria-label="Mês"
-              class="bg-transparent text-sm font-medium outline-none w-20 text-center appearance-none cursor-pointer dark:text-slate-300">
+              class="bg-transparent text-xs font-medium outline-none w-16 text-center appearance-none cursor-pointer dark:text-slate-300">
               <option v-for="m in months" :key="m.value" :value="m.value">{{ m.label }}</option>
             </select>
             <div class="w-px h-4 bg-slate-200 dark:bg-slate-600"></div>
             <select v-model="selectedYear" aria-label="Ano"
-              class="bg-transparent text-sm font-medium outline-none text-center appearance-none w-14 cursor-pointer dark:text-slate-300">
+              class="bg-transparent text-xs font-medium outline-none text-center appearance-none w-12 cursor-pointer dark:text-slate-300">
               <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
             </select>
           </template>
@@ -258,39 +258,39 @@ onMounted(async () => {
 	    </div>
 
     <div v-if="periodMode === 'range'" class="mb-3 flex flex-wrap items-center gap-2">
-      <label for="period-start-date" class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide">De</label>
+      <label for="period-start-date" class="text-[9px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide">De</label>
       <input id="period-start-date" v-model="startDate" type="date" :min="minDate" :max="endDate || maxDate"
-        class="h-9 rounded-lg border border-slate-100 bg-white px-3 text-sm font-medium text-slate-700 outline-none cursor-pointer focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" />
-      <label for="period-end-date" class="text-[10px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Até</label>
+        class="h-8 rounded-lg border border-slate-100 bg-white px-2 text-xs font-medium text-slate-700 outline-none cursor-pointer focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" />
+      <label for="period-end-date" class="text-[9px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Até</label>
       <input id="period-end-date" v-model="endDate" type="date" :min="startDate || minDate" :max="maxDate"
-        class="h-9 rounded-lg border border-slate-100 bg-white px-3 text-sm font-medium text-slate-700 outline-none cursor-pointer focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" />
+        class="h-8 rounded-lg border border-slate-100 bg-white px-2 text-xs font-medium text-slate-700 outline-none cursor-pointer focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" />
     </div>
 
     <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <div class="relative w-full sm:max-w-lg">
-        <font-awesome-icon icon="fa-solid fa-magnifying-glass" class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-slate-300 dark:text-slate-500" />
+      <div class="relative w-full sm:max-w-md">
+        <font-awesome-icon icon="fa-solid fa-magnifying-glass" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-300 dark:text-slate-500" />
         <input
           v-model="searchTerm"
           type="search"
           maxlength="100"
           aria-label="Buscar transações"
           placeholder="Buscar por descrição ou categoria"
-          class="h-11 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition-all placeholder:text-slate-300 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-500"
+          class="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs font-medium text-slate-700 outline-none transition-all placeholder:text-slate-300 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-500"
         />
       </div>
       <div class="flex items-center justify-between gap-2 sm:justify-end">
         <button type="button" @click="showFilters = !showFilters" :aria-expanded="showFilters" aria-controls="transaction-filters"
-          class="h-11 px-4 rounded-xl border shadow-sm flex items-center justify-center gap-2 text-xs font-semibold uppercase transition-all cursor-pointer active:scale-95"
+          class="h-9 px-3 rounded-lg border shadow-sm flex items-center justify-center gap-1.5 text-[10px] font-semibold uppercase transition-all cursor-pointer active:scale-95"
           :class="showFilters || activeFilterCount
             ? 'border-blue-400 bg-blue-50 text-blue-600 dark:border-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
             : 'border-slate-200 bg-white text-slate-600 hover:border-blue-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'">
-          <font-awesome-icon icon="fa-solid fa-sliders" class="text-sm" />
+          <font-awesome-icon icon="fa-solid fa-sliders" class="text-xs" />
           <span class="hidden sm:inline">Filtros</span>
-          <span v-if="activeFilterCount" class="min-w-5 h-5 px-1.5 rounded-full bg-blue-600 dark:bg-blue-500 text-white text-[10px] font-black grid place-items-center">
+          <span v-if="activeFilterCount" class="min-w-4 h-4 px-1 rounded-full bg-blue-600 dark:bg-blue-500 text-white text-[9px] font-black grid place-items-center">
             {{ activeFilterCount }}
           </span>
         </button>
-        <span class="text-xs font-medium text-slate-400 dark:text-slate-500">
+        <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
           {{ totalElements }} {{ totalElements === 1 ? 'transação' : 'transações' }}
         </span>
       </div>

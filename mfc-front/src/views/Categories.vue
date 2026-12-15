@@ -159,17 +159,17 @@ onMounted(fetchCategories);
 
     <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div class="relative w-full sm:max-w-md">
-        <font-awesome-icon icon="fa-solid fa-magnifying-glass" class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-slate-300 dark:text-slate-500" />
+        <font-awesome-icon icon="fa-solid fa-magnifying-glass" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-300 dark:text-slate-500" />
         <input
           v-model="searchTerm"
           type="search"
           maxlength="100"
           aria-label="Buscar categorias"
           placeholder="Buscar categoria por nome"
-          class="h-11 w-full rounded-xl border border-slate-200 bg-white pl-11 pr-4 text-sm font-medium text-slate-700 outline-none transition-all placeholder:text-slate-300 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-500"
+          class="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs font-medium text-slate-700 outline-none transition-all placeholder:text-slate-300 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-500"
         />
       </div>
-      <span class="text-xs font-medium text-slate-400 dark:text-slate-500">
+      <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
         {{ totalElements }} {{ totalElements === 1 ? 'categoria' : 'categorias' }}
       </span>
     </div>
