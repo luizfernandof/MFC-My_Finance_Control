@@ -80,8 +80,8 @@ function toggleMode() {
 
 <template>
   <div class="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center p-4 relative">
-    <button @click="toggleTheme"
-      class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:text-slate-500 dark:hover:text-slate-300 transition-colors p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
+    <button @click="toggleTheme" :aria-label="isDark ? 'Ativar modo claro' : 'Ativar modo escuro'"
+      class="absolute top-4 right-4 inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800"
       :title="isDark ? 'Modo claro' : 'Modo escuro'">
       <font-awesome-icon :icon="isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon'" class="text-lg" />
     </button>
@@ -91,7 +91,7 @@ function toggleMode() {
         <h2 class="text-2xl font-bold text-blue-600 dark:text-blue-400 italic uppercase">
           {{ isLogin ? 'Entrar' : 'Criar Conta' }}
         </h2>
-        <p class="text-slate-400 dark:text-slate-500 text-xs mt-1 font-medium italic">
+        <p class="text-slate-500 dark:text-slate-400 text-xs mt-1 font-medium italic">
           My Finance Control
         </p>
       </div>
@@ -124,7 +124,8 @@ function toggleMode() {
         >
           <template #suffix>
             <button type="button" @click="showPassword = !showPassword"
-              class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors">
+              :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
+              class="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 transition-colors">
               <font-awesome-icon :icon="showPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'" />
             </button>
           </template>
@@ -138,7 +139,7 @@ function toggleMode() {
       </form>
 
       <div class="mt-6 text-center pt-4 border-t border-slate-100 dark:border-slate-700">
-        <button @click="toggleMode" class="text-xs font-medium text-slate-400 dark:text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
+        <button @click="toggleMode" class="inline-flex min-h-11 items-center justify-center text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
           {{ isLogin ? 'Não tem uma conta? Registre-se' : 'Já possui conta? Faça login' }}
         </button>
       </div>

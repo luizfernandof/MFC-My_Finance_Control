@@ -23,7 +23,7 @@ useEscapeClose(toRef(props, 'show'), () => emit('close'));
       <h3 id="group-delete-title" class="text-lg font-bold text-slate-800 dark:text-slate-100">
         Excluir lançamento agrupado
       </h3>
-      <p class="mt-2 text-sm text-slate-400">
+      <p class="mt-2 text-sm text-slate-500 dark:text-slate-400">
         “{{ transaction?.description }}” pertence a um grupo. Escolha o alcance da exclusão.
       </p>
 
@@ -51,7 +51,7 @@ useEscapeClose(toRef(props, 'show'), () => emit('close'));
         </button>
       </div>
 
-      <button type="button" class="mt-4 w-full py-2 text-sm font-medium text-slate-400" @click="$emit('close')">
+      <button type="button" class="mt-4 w-full py-2 text-sm font-medium text-slate-500 dark:text-slate-400" @click="$emit('close')">
         Cancelar
       </button>
     </div>

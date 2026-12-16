@@ -209,7 +209,7 @@ onMounted(async () => {
         <h2 class="text-2xl md:text-3xl font-black text-slate-800 dark:text-slate-100 italic uppercase tracking-tighter leading-tight">
           Transações
         </h2>
-        <p class="text-slate-400 dark:text-slate-500 text-[9px] font-black uppercase tracking-[0.2em]">
+        <p class="text-slate-500 dark:text-slate-400 text-[9px] font-black uppercase tracking-[0.2em]">
           {{ periodLabel }}
         </p>
       </div>
@@ -217,7 +217,7 @@ onMounted(async () => {
       <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
         <div v-if="!isMobile"
           class="flex items-center bg-white dark:bg-slate-800 px-2 py-0.5 rounded-lg border border-slate-100 dark:border-slate-700 shadow-sm h-8">
-          <span class="text-[9px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide mr-1.5">Ordenar</span>
+          <span class="text-[9px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide mr-1.5">Ordenar</span>
           <select v-model="selectedSort"
             class="bg-transparent text-xs font-medium outline-none cursor-pointer text-blue-600 dark:text-blue-400 appearance-none w-24">
             <option v-for="opt in sortOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
@@ -231,7 +231,7 @@ onMounted(async () => {
               class="h-full px-2 rounded text-[9px] font-black uppercase tracking-wide transition-all cursor-pointer"
               :class="periodMode === mode.value
                 ? 'bg-white dark:bg-slate-600 shadow-sm text-blue-600 dark:text-blue-400'
-                : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'">
+                : 'text-slate-500 dark:text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'">
               {{ mode.label }}
             </button>
           </div>
@@ -258,28 +258,28 @@ onMounted(async () => {
 	    </div>
 
     <div v-if="periodMode === 'range'" class="mb-3 flex flex-wrap items-center gap-2">
-      <label for="period-start-date" class="text-[9px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide">De</label>
+      <label for="period-start-date" class="text-[9px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">De</label>
       <input id="period-start-date" v-model="startDate" type="date" :min="minDate" :max="endDate || maxDate"
         class="h-8 rounded-lg border border-slate-100 bg-white px-2 text-xs font-medium text-slate-700 outline-none cursor-pointer focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" />
-      <label for="period-end-date" class="text-[9px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wide">Até</label>
+      <label for="period-end-date" class="text-[9px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Até</label>
       <input id="period-end-date" v-model="endDate" type="date" :min="startDate || minDate" :max="maxDate"
         class="h-8 rounded-lg border border-slate-100 bg-white px-2 text-xs font-medium text-slate-700 outline-none cursor-pointer focus:ring-2 focus:ring-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300" />
     </div>
 
     <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div class="relative w-full sm:max-w-md">
-        <font-awesome-icon icon="fa-solid fa-magnifying-glass" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-300 dark:text-slate-500" />
+        <font-awesome-icon icon="fa-solid fa-magnifying-glass" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 dark:text-slate-400" />
         <input
           v-model="searchTerm"
           type="search"
           maxlength="100"
           aria-label="Buscar transações"
           placeholder="Buscar por descrição ou categoria"
-          class="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs font-medium text-slate-700 outline-none transition-all placeholder:text-slate-300 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-500"
+          class="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs font-medium text-slate-700 outline-none transition-all placeholder:text-slate-500 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-400"
         />
       </div>
       <div class="flex items-center justify-between gap-2 sm:justify-end">
-        <button type="button" @click="showFilters = !showFilters" :aria-expanded="showFilters" aria-controls="transaction-filters"
+        <button type="button" @click="showFilters = !showFilters" aria-label="Filtros" :aria-expanded="showFilters" aria-controls="transaction-filters"
           class="h-9 px-3 rounded-lg border shadow-sm flex items-center justify-center gap-1.5 text-[10px] font-semibold uppercase transition-all cursor-pointer active:scale-95"
           :class="showFilters || activeFilterCount
             ? 'border-blue-400 bg-blue-50 text-blue-600 dark:border-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
@@ -290,7 +290,7 @@ onMounted(async () => {
             {{ activeFilterCount }}
           </span>
         </button>
-        <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+        <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
           {{ totalElements }} {{ totalElements === 1 ? 'transação' : 'transações' }}
         </span>
       </div>
@@ -303,7 +303,7 @@ onMounted(async () => {
 	      {{ loadError }}
 	    </div>
 
-	    <div v-if="loading" class="py-16 text-center text-sm font-medium text-slate-400">
+	    <div v-if="loading" class="py-16 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
 	      Carregando transações...
 	    </div>
 	    <div v-else-if="transactions.length === 0" class="rounded-2xl border border-dashed border-slate-200 py-16 text-center text-sm text-slate-400 dark:border-slate-700">

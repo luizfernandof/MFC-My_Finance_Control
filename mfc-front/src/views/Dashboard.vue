@@ -109,7 +109,7 @@ const chartOptions = computed(() => {
           textAlign: 'left',
           font: { 
             weight: 'bold', 
-            family: 'Inter, sans-serif',
+            family: 'Poppins, system-ui, sans-serif',
             size: isSmallScreen ? 11 : 13
           },
           color: isDark.value ? '#94a3b8' : '#475569'
@@ -163,7 +163,7 @@ const trendChartOptions = computed(() => ({
         usePointStyle: true,
         pointStyle: 'rectRounded',
         boxWidth: 8,
-        font: { weight: 'bold', family: 'Inter, sans-serif', size: 12 },
+        font: { weight: 'bold', family: 'Poppins, system-ui, sans-serif', size: 12 },
         color: isDark.value ? '#94a3b8' : '#475569'
       }
     },
@@ -182,14 +182,14 @@ const trendChartOptions = computed(() => ({
   scales: {
     x: {
       grid: { display: false },
-      ticks: { color: isDark.value ? '#94a3b8' : '#475569', font: { family: 'Inter, sans-serif', size: 11 } }
+      ticks: { color: isDark.value ? '#94a3b8' : '#475569', font: { family: 'Poppins, system-ui, sans-serif', size: 11 } }
     },
     y: {
       beginAtZero: true,
       grid: { color: isDark.value ? '#1e293b' : '#f1f5f9' },
       ticks: {
         color: isDark.value ? '#94a3b8' : '#475569',
-        font: { family: 'Inter, sans-serif', size: 11 },
+        font: { family: 'Poppins, system-ui, sans-serif', size: 11 },
         callback: function(value) {
           if (value >= 1000) return 'R$ ' + (value / 1000).toFixed(1) + 'k';
           return 'R$ ' + value;
@@ -262,7 +262,7 @@ const categoryColors = ['#6366f1', '#10b981', '#f59e0b'];
         <h2 class="text-2xl md:text-3xl font-bold text-slate-800 dark:text-slate-100 italic uppercase tracking-tighter leading-tight">
           Dashboard
         </h2>
-        <p class="text-slate-400 dark:text-slate-500 text-xs font-medium mt-1">
+        <p class="text-slate-500 dark:text-slate-400 text-xs font-medium mt-1">
           {{ months[selectedMonth - 1]?.label }} {{ selectedYear }}
         </p>
       </div>
@@ -293,10 +293,10 @@ const categoryColors = ['#6366f1', '#10b981', '#f59e0b'];
 
 	    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
       <div class="bg-white dark:bg-slate-800 p-5 md:p-6 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center">
-        <span class="text-xs font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-1">Entradas</span>
-        <h3 class="text-2xl md:text-3xl font-bold text-emerald-500">R$ {{ (summary.totalIncome || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}</h3>
+        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Entradas</span>
+        <h3 class="text-2xl md:text-xl lg:text-3xl font-bold whitespace-nowrap text-emerald-600 dark:text-emerald-400">R$ {{ (summary.totalIncome || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}</h3>
         <span v-if="calcChange(summary.totalIncome, summary.previousIncome) !== null"
-          :class="calcChange(summary.totalIncome, summary.previousIncome) >= 0 ? 'text-emerald-500' : 'text-rose-500'"
+          :class="calcChange(summary.totalIncome, summary.previousIncome) >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'"
           class="text-xs font-semibold mt-1 flex items-center gap-1">
           <font-awesome-icon :icon="calcChange(summary.totalIncome, summary.previousIncome) >= 0 ? 'fa-solid fa-arrow-up' : 'fa-solid fa-arrow-down'" class="text-[10px]" />
           {{ formatChange(calcChange(summary.totalIncome, summary.previousIncome)) }} vs mês anterior
@@ -304,10 +304,10 @@ const categoryColors = ['#6366f1', '#10b981', '#f59e0b'];
       </div>
 
       <div class="bg-white dark:bg-slate-800 p-5 md:p-6 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center">
-        <span class="text-xs font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-1">Saídas</span>
-        <h3 class="text-2xl md:text-3xl font-bold text-rose-500">R$ {{ (summary.totalExpense || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}</h3>
+        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Saídas</span>
+        <h3 class="text-2xl md:text-xl lg:text-3xl font-bold whitespace-nowrap text-rose-600 dark:text-rose-400">R$ {{ (summary.totalExpense || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}</h3>
         <span v-if="calcChange(summary.totalExpense, summary.previousExpense) !== null"
-          :class="calcChange(summary.totalExpense, summary.previousExpense) <= 0 ? 'text-emerald-500' : 'text-rose-500'"
+          :class="calcChange(summary.totalExpense, summary.previousExpense) <= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'"
           class="text-xs font-semibold mt-1 flex items-center gap-1">
           <font-awesome-icon :icon="calcChange(summary.totalExpense, summary.previousExpense) <= 0 ? 'fa-solid fa-arrow-down' : 'fa-solid fa-arrow-up'" class="text-[10px]" />
           {{ formatChange(Math.abs(calcChange(summary.totalExpense, summary.previousExpense))) }} vs mês anterior
@@ -315,12 +315,12 @@ const categoryColors = ['#6366f1', '#10b981', '#f59e0b'];
       </div>
 
       <div class="bg-white dark:bg-slate-800 p-5 md:p-6 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center">
-        <span class="text-xs font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-1">Saldo</span>
-        <h3 :class="summary.balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-rose-600 dark:text-rose-400'" class="text-2xl md:text-3xl font-bold">
+        <span class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">Saldo</span>
+        <h3 :class="summary.balance >= 0 ? 'text-blue-600 dark:text-blue-400' : 'text-rose-600 dark:text-rose-400'" class="text-2xl md:text-xl lg:text-3xl font-bold whitespace-nowrap">
           R$ {{ (summary.balance || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}
         </h3>
         <span v-if="calcChange(summary.balance, summary.previousBalance) !== null"
-          :class="calcChange(summary.balance, summary.previousBalance) >= 0 ? 'text-emerald-500' : 'text-rose-500'"
+          :class="calcChange(summary.balance, summary.previousBalance) >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'"
           class="text-xs font-semibold mt-1 flex items-center gap-1">
           <font-awesome-icon :icon="calcChange(summary.balance, summary.previousBalance) >= 0 ? 'fa-solid fa-arrow-up' : 'fa-solid fa-arrow-down'" class="text-[10px]" />
           {{ formatChange(calcChange(summary.balance, summary.previousBalance)) }} vs mês anterior
@@ -334,7 +334,7 @@ const categoryColors = ['#6366f1', '#10b981', '#f59e0b'];
         <div class="w-3 h-3 rounded-full flex-shrink-0" :style="{ backgroundColor: categoryColors[index] }"></div>
         <div class="flex-1 min-w-0">
           <p class="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate">{{ cat.category }}</p>
-          <p class="text-xs text-slate-400 dark:text-slate-500">
+          <p class="text-xs text-slate-500 dark:text-slate-400">
             R$ {{ Number(cat.total).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}
           </p>
         </div>
@@ -346,7 +346,7 @@ const categoryColors = ['#6366f1', '#10b981', '#f59e0b'];
     </div>
 
     <div class="bg-white dark:bg-slate-800 p-5 md:p-8 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-center mb-4">
-      <h3 class="text-xs font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-6 text-center italic">
+      <h3 class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-6 text-center italic">
         Distribuição de Gastos
       </h3>
 
@@ -357,7 +357,7 @@ const categoryColors = ['#6366f1', '#10b981', '#f59e0b'];
           :chartData="chartData"
           :chartOptions="chartOptions"
         />
-        <div v-else-if="!loading" class="text-center py-12 text-slate-300 dark:text-slate-600 italic text-sm">
+        <div v-else-if="!loading" class="text-center py-12 text-slate-500 dark:text-slate-400 italic text-sm">
           Nenhum registro encontrado para este período.
         </div>
         <div v-else class="text-center py-12">
@@ -367,7 +367,7 @@ const categoryColors = ['#6366f1', '#10b981', '#f59e0b'];
     </div>
 
     <div class="bg-white dark:bg-slate-800 p-5 md:p-6 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 mb-4">
-      <h3 class="text-xs font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide mb-4 italic">
+      <h3 class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-4 italic">
         Tendência Mensal
       </h3>
       <BarChart
@@ -376,14 +376,14 @@ const categoryColors = ['#6366f1', '#10b981', '#f59e0b'];
         :chartData="trendChartData"
         :chartOptions="trendChartOptions"
       />
-      <div v-else-if="!loading" class="text-center py-8 text-slate-300 dark:text-slate-600 italic text-sm">
+      <div v-else-if="!loading" class="text-center py-8 text-slate-500 dark:text-slate-400 italic text-sm">
         Sem dados de tendência para exibir.
       </div>
     </div>
 
     <div class="bg-white dark:bg-slate-800 p-5 md:p-6 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-xs font-medium text-slate-400 dark:text-slate-500 uppercase tracking-wide italic">
+        <h3 class="text-xs font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wide italic">
           Últimas Transações
         </h3>
         <router-link to="/transactions" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 flex items-center gap-1 transition-colors">
@@ -391,7 +391,7 @@ const categoryColors = ['#6366f1', '#10b981', '#f59e0b'];
         </router-link>
       </div>
 
-      <div v-if="recentTransactions.length === 0 && !loading" class="text-center py-6 text-slate-300 dark:text-slate-600 italic text-sm">
+      <div v-if="recentTransactions.length === 0 && !loading" class="text-center py-6 text-slate-500 dark:text-slate-400 italic text-sm">
         Nenhuma transação encontrada.
       </div>
 
@@ -400,18 +400,18 @@ const categoryColors = ['#6366f1', '#10b981', '#f59e0b'];
           class="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0"
-              :class="t.type === 'INCOME' ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-rose-100 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400'">
+              :class="t.type === 'INCOME' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-rose-100 text-rose-700 dark:bg-rose-900/30 dark:text-rose-400'">
               {{ t.type === 'INCOME' ? '+' : '-' }}
             </div>
             <div class="min-w-0">
               <p class="text-sm font-medium text-slate-700 dark:text-slate-200 truncate">{{ t.description }}</p>
-              <p class="text-[11px] text-slate-400 dark:text-slate-500">
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">
                 {{ new Date(t.date + 'T00:00:00').toLocaleDateString('pt-BR') }} · {{ t.categoryName }}
               </p>
             </div>
           </div>
           <span class="text-sm font-bold flex-shrink-0 ml-2"
-            :class="t.type === 'INCOME' ? 'text-emerald-500' : 'text-rose-500'">
+            :class="t.type === 'INCOME' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'">
             {{ t.type === 'INCOME' ? '+' : '-' }} R$ {{ Number(t.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) }}
           </span>
         </div>

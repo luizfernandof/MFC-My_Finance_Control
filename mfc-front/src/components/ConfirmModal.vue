@@ -32,13 +32,13 @@ useEscapeClose(toRef(props, 'show'), () => emit('close'));
         </div>
 
         <h3 id="confirm-modal-title" class="text-lg font-bold text-slate-800 dark:text-slate-100 mb-2">{{ title }}</h3>
-        <p id="confirm-modal-message" class="text-slate-400 dark:text-slate-400 text-sm mb-6">{{ message }}</p>
+        <p id="confirm-modal-message" class="text-slate-500 dark:text-slate-400 text-sm mb-6">{{ message }}</p>
 
         <div class="flex gap-3">
           <button
             type="button"
             @click="$emit('close')"
-            class="flex-1 py-3 text-slate-400 dark:text-slate-500 font-medium text-sm rounded-xl border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
+            class="flex-1 py-3 text-slate-500 dark:text-slate-400 font-medium text-sm rounded-xl border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
           >
             {{ cancelText }}
           </button>

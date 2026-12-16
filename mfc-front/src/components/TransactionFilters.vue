@@ -49,7 +49,7 @@ function updateType(type) {
     <div v-if="visible" class="mb-3 rounded-xl border border-slate-100 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-800">
       <div class="grid grid-cols-2 gap-2 lg:grid-cols-6">
         <div>
-          <label for="transaction-filter-type" class="mb-1 ml-1 block text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Tipo</label>
+          <label for="transaction-filter-type" class="mb-1 ml-1 block text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Tipo</label>
           <div class="relative">
             <select id="transaction-filter-type" :value="modelValue.type" aria-label="Filtrar por tipo"
               class="w-full cursor-pointer appearance-none rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-700 outline-none transition-all focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
@@ -57,12 +57,12 @@ function updateType(type) {
               <option value="">Todos</option>
               <option v-for="option in typeOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>
-            <font-awesome-icon icon="fa-solid fa-chevron-down" class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-300 dark:text-slate-500" />
+            <font-awesome-icon icon="fa-solid fa-chevron-down" class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-400 dark:text-slate-400" />
           </div>
         </div>
 
         <div>
-          <label for="transaction-filter-category" class="mb-1 ml-1 block text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Categoria</label>
+          <label for="transaction-filter-category" class="mb-1 ml-1 block text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Categoria</label>
           <div class="relative">
             <select id="transaction-filter-category" :value="selectedCategoryId" aria-label="Filtrar por categoria"
               class="w-full cursor-pointer appearance-none rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-700 outline-none transition-all focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
@@ -70,12 +70,12 @@ function updateType(type) {
               <option value="">Todas</option>
               <option v-for="category in availableCategories" :key="category.id" :value="category.id">{{ category.name }}</option>
             </select>
-            <font-awesome-icon icon="fa-solid fa-chevron-down" class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-300 dark:text-slate-500" />
+            <font-awesome-icon icon="fa-solid fa-chevron-down" class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-400 dark:text-slate-400" />
           </div>
         </div>
 
         <div class="col-span-2 lg:col-span-1">
-          <label for="transaction-filter-group" class="mb-1 ml-1 block text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500">Lançamento</label>
+          <label for="transaction-filter-group" class="mb-1 ml-1 block text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400">Lançamento</label>
           <div class="relative">
             <select id="transaction-filter-group" :value="modelValue.group" aria-label="Filtrar por tipo de lançamento"
               class="w-full cursor-pointer appearance-none rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs font-bold text-slate-700 outline-none transition-all focus:ring-2 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
@@ -83,7 +83,7 @@ function updateType(type) {
               <option value="">Todos</option>
               <option v-for="option in groupOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>
-            <font-awesome-icon icon="fa-solid fa-chevron-down" class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-300 dark:text-slate-500" />
+            <font-awesome-icon icon="fa-solid fa-chevron-down" class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-400 dark:text-slate-400" />
           </div>
         </div>
 

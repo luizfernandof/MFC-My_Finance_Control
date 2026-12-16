@@ -22,7 +22,7 @@ const inputId = useId();
   <div class="w-full">
 	    <label v-if="label" :for="inputId"
 	      :class="compact
-	        ? 'block text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-1 ml-1'
+	        ? 'block text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1 ml-1'
 	        : 'block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 ml-1'">
       {{ label }}
     </label>
@@ -45,8 +45,8 @@ const inputId = useId();
           compact
             ? 'px-3 py-2 text-xs rounded-lg'
             : 'px-4 py-3 rounded-xl',
-          'w-full border focus:ring-2 focus:bg-white dark:focus:bg-slate-600 outline-none transition-all placeholder:text-slate-300 dark:placeholder:text-slate-500',
-          $slots.suffix ? 'pr-10' : ''
+          'w-full border focus:ring-2 focus:bg-white dark:focus:bg-slate-600 outline-none transition-all placeholder:text-slate-500 dark:placeholder:text-slate-300',
+          $slots.suffix ? 'pr-14' : ''
         ]"
       />
 
@@ -56,7 +56,7 @@ const inputId = useId();
     </div>
 
     <transition name="fade">
-	      <p v-if="error" :id="`${inputId}-error`" class="text-rose-500 dark:text-rose-400 text-xs font-medium mt-1 ml-1 italic">
+	      <p v-if="error" :id="`${inputId}-error`" class="text-rose-600 dark:text-rose-400 text-xs font-medium mt-1 ml-1 italic">
         {{ error }}
       </p>
     </transition>

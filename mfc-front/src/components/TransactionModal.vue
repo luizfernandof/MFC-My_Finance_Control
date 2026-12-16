@@ -55,7 +55,7 @@ const handleSubmit = () => {
 	        <h2 id="transaction-modal-title" class="text-xl md:text-2xl font-black text-slate-800 dark:text-slate-100 italic tracking-tight">
           {{ editing ? 'Editar Registro' : 'Novo Lançamento' }}
         </h2>
-        <button type="button" aria-label="Fechar lançamento" @click="$emit('close')" class="text-slate-300 hover:text-slate-500 dark:text-slate-500 dark:hover:text-slate-300 p-2">
+        <button type="button" aria-label="Fechar lançamento" @click="$emit('close')" class="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 p-2">
           <font-awesome-icon icon="fa-solid fa-xmark" class="text-2xl" />
         </button>
       </div>
@@ -74,22 +74,22 @@ const handleSubmit = () => {
         </div>
 
         <div>
-          <label for="transaction-category" class="block text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2 ml-1">Categoria</label>
+          <label for="transaction-category" class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2 ml-1">Categoria</label>
           <div class="relative">
 	            <select id="transaction-category" v-model="form.categoryId" @change="updateTypeFromCategory" required
-              class="w-full px-5 py-4 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-bold text-slate-700 dark:text-slate-200 appearance-none">
+              class="w-full px-4 py-3 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-medium text-slate-700 dark:text-slate-200 appearance-none">
               <option value="" disabled>Selecione uma categoria...</option>
               <option v-for="c in categories" :key="c.id" :value="c.id">
                 {{ c.name }} ({{ c.type === 'INCOME' ? 'Receita' : 'Despesa' }})
               </option>
             </select>
-            <font-awesome-icon icon="fa-solid fa-chevron-down" class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-300 dark:text-slate-500 pointer-events-none" />
+            <font-awesome-icon icon="fa-solid fa-chevron-down" class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-400 pointer-events-none" />
           </div>
         </div>
 
         <div v-if="!editing" class="p-5 md:p-6 bg-slate-50 dark:bg-slate-700/50 rounded-[1.5rem] md:rounded-[2rem] border border-slate-100 dark:border-slate-600 space-y-4">
           <div v-if="form.type === 'EXPENSE'" class="flex items-center justify-between">
-             <span class="text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase">Parcelar em:</span>
+             <span class="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase">Parcelar em:</span>
 	             <input type="number" v-model="form.installments" min="1" max="120" :disabled="form.recurring"
                class="w-16 md:w-20 p-2 bg-white dark:bg-slate-600 border border-slate-200 dark:border-slate-500 rounded-xl text-center font-bold outline-none focus:ring-2 focus:ring-blue-500 text-slate-700 dark:text-slate-200">
           </div>
@@ -103,14 +103,14 @@ const handleSubmit = () => {
             <div v-if="form.recurring" class="flex items-center gap-2">
 	               <input type="number" v-model="form.occurrences" min="2" max="120"
                  class="w-14 md:w-16 p-2 bg-white dark:bg-slate-600 border border-slate-200 dark:border-slate-500 rounded-xl text-center font-bold text-xs outline-none text-slate-700 dark:text-slate-200">
-               <span class="text-[10px] font-bold text-slate-400 dark:text-slate-500 italic">meses</span>
+               <span class="text-[10px] font-bold text-slate-500 dark:text-slate-400 italic">meses</span>
             </div>
           </div>
         </div>
 
         <div class="flex flex-col md:flex-row gap-2 md:gap-4 pt-4">
           <button type="button" @click="$emit('close')" 
-            class="order-2 md:order-1 flex-1 py-4 text-slate-400 dark:text-slate-500 font-black uppercase text-[10px] tracking-widest flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-2xl transition-all">
+            class="order-2 md:order-1 flex-1 py-4 text-slate-500 dark:text-slate-400 font-black uppercase text-[10px] tracking-widest flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-2xl transition-all">
             Cancelar
           </button>
           <button type="submit" 

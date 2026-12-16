@@ -105,11 +105,11 @@ async function generateReport() {
           <h2 id="report-title" class="text-xl md:text-2xl font-black text-slate-800 dark:text-slate-100 italic tracking-tight">
             {{ reportConfig.title }}
           </h2>
-          <p class="mt-1 text-xs font-medium text-slate-400 dark:text-slate-500">
+          <p class="mt-1 text-xs font-medium text-slate-500 dark:text-slate-400">
             {{ reportConfig.description }}
           </p>
         </div>
-        <button type="button" aria-label="Fechar relatório" @click="$emit('close')" class="text-slate-300 hover:text-slate-500 dark:text-slate-500 dark:hover:text-slate-300 p-2">
+        <button type="button" aria-label="Fechar relatório" @click="$emit('close')" class="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 p-2">
           <font-awesome-icon icon="fa-solid fa-xmark" class="text-2xl" />
         </button>
       </div>
@@ -121,7 +121,7 @@ async function generateReport() {
 
       <div class="space-y-3">
         <div>
-          <label for="report-month" class="block text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2 ml-1">Mês</label>
+          <label for="report-month" class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2 ml-1">Mês</label>
           <div class="relative">
             <select id="report-month" v-model="mes"
               class="w-full px-5 py-4 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-bold text-slate-700 dark:text-slate-200 appearance-none">
@@ -129,12 +129,12 @@ async function generateReport() {
                 {{ m.label }}
               </option>
             </select>
-            <font-awesome-icon icon="fa-solid fa-chevron-down" class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-300 dark:text-slate-500 pointer-events-none" />
+            <font-awesome-icon icon="fa-solid fa-chevron-down" class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-400 pointer-events-none" />
           </div>
         </div>
 
         <div>
-          <label for="report-year" class="block text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2 ml-1">Ano</label>
+          <label for="report-year" class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2 ml-1">Ano</label>
           <div class="relative">
             <select id="report-year" v-model="ano"
               class="w-full px-5 py-4 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-bold text-slate-700 dark:text-slate-200 appearance-none">
@@ -142,12 +142,12 @@ async function generateReport() {
                 {{ a }}
               </option>
             </select>
-            <font-awesome-icon icon="fa-solid fa-chevron-down" class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-300 dark:text-slate-500 pointer-events-none" />
+            <font-awesome-icon icon="fa-solid fa-chevron-down" class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-400 pointer-events-none" />
           </div>
         </div>
 
         <div v-if="reportConfig.hasHorizon">
-          <label for="report-horizon" class="block text-[10px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-2 ml-1">Horizonte</label>
+          <label for="report-horizon" class="block text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-2 ml-1">Horizonte</label>
           <div class="relative">
             <select id="report-horizon" v-model="horizon"
               class="w-full px-5 py-4 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all font-bold text-slate-700 dark:text-slate-200 appearance-none">
@@ -155,14 +155,14 @@ async function generateReport() {
                 {{ h }} meses
               </option>
             </select>
-            <font-awesome-icon icon="fa-solid fa-chevron-down" class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-300 dark:text-slate-500 pointer-events-none" />
+            <font-awesome-icon icon="fa-solid fa-chevron-down" class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-400 pointer-events-none" />
           </div>
         </div>
       </div>
 
       <div class="flex flex-col md:flex-row gap-2 pt-4">
         <button type="button" @click="$emit('close')"
-          class="order-2 md:order-1 flex-1 py-4 text-slate-400 dark:text-slate-500 font-black uppercase text-[10px] tracking-widest flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-2xl transition-all">
+          class="order-2 md:order-1 flex-1 py-4 text-slate-500 dark:text-slate-400 font-black uppercase text-[10px] tracking-widest flex items-center justify-center gap-2 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-2xl transition-all">
           Cancelar
         </button>
         <button @click="generateReport" :disabled="isLoading"

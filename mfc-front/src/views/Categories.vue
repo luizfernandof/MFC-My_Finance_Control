@@ -147,7 +147,7 @@ onMounted(fetchCategories);
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4">
       <div class="w-full md:w-auto">
         <h2 class="text-2xl md:text-3xl font-bold text-slate-800 dark:text-slate-100 italic uppercase tracking-tighter leading-tight">Categorias</h2>
-        <p class="text-slate-400 dark:text-slate-500 text-xs font-medium mt-1">Gerencie seus grupos de custo</p>
+        <p class="text-slate-500 dark:text-slate-400 text-xs font-medium mt-1">Gerencie seus grupos de custo</p>
       </div>
 
       <button @click="openCreateModal"
@@ -159,29 +159,29 @@ onMounted(fetchCategories);
 
     <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
       <div class="relative w-full sm:max-w-md">
-        <font-awesome-icon icon="fa-solid fa-magnifying-glass" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-300 dark:text-slate-500" />
+        <font-awesome-icon icon="fa-solid fa-magnifying-glass" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 dark:text-slate-400" />
         <input
           v-model="searchTerm"
           type="search"
           maxlength="100"
           aria-label="Buscar categorias"
           placeholder="Buscar categoria por nome"
-          class="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs font-medium text-slate-700 outline-none transition-all placeholder:text-slate-300 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-500"
+          class="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-xs font-medium text-slate-700 outline-none transition-all placeholder:text-slate-500 focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder:text-slate-400"
         />
       </div>
-      <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">
+      <span class="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
         {{ totalElements }} {{ totalElements === 1 ? 'categoria' : 'categorias' }}
       </span>
     </div>
 
-	    <div v-if="loading" class="py-12 text-center text-sm font-medium text-slate-400">Carregando categorias...</div>
+	    <div v-if="loading" class="py-12 text-center text-sm font-medium text-slate-500 dark:text-slate-400">Carregando categorias...</div>
 	    <div v-else-if="categories.length === 0" class="rounded-2xl border border-dashed border-slate-200 p-10 text-center text-sm text-slate-400 dark:border-slate-700">
 	      {{ searchTerm.trim() ? 'Nenhuma categoria encontrada para a busca.' : 'Nenhuma categoria cadastrada.' }}
 	    </div>
 
 	    <div v-else-if="!isMobile" class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden">
       <table class="w-full text-left">
-        <thead class="bg-slate-50 dark:bg-slate-700/50 text-xs font-semibold text-slate-400 dark:text-slate-400 uppercase tracking-wide">
+        <thead class="bg-slate-50 dark:bg-slate-700/50 text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
           <tr>
             <th class="px-6 py-4">Nome</th>
             <th class="px-6 py-4">Tipo</th>
@@ -192,15 +192,15 @@ onMounted(fetchCategories);
           <tr v-for="cat in categories" :key="cat.id" class="hover:bg-slate-50/50 dark:hover:bg-slate-700/30 transition-colors">
             <td class="px-6 py-4 font-semibold text-slate-700 dark:text-slate-200 text-sm italic">{{ cat.name }}</td>
             <td class="px-6 py-4">
-              <span :class="cat.type === 'INCOME' ? 'bg-emerald-50 text-emerald-600 border-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800' : 'bg-rose-50 text-rose-600 border-rose-100 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800'"
+              <span :class="cat.type === 'INCOME' ? 'bg-emerald-50 text-emerald-700 border-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-400 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 border-rose-100 dark:bg-rose-900/30 dark:text-rose-400 dark:border-rose-800'"
                 class="px-3 py-1 rounded-full font-semibold uppercase border text-xs">
                 {{ cat.type === 'INCOME' ? 'Receita' : 'Despesa' }}
               </span>
             </td>
             <td class="px-6 py-4 text-right">
               <div class="flex justify-end gap-4">
-                <button @click="prepareEdit(cat)" class="text-blue-500 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 p-1"><font-awesome-icon icon="fa-solid fa-pen-to-square" /></button>
-                <button @click="openDeleteConfirm(cat)" class="text-rose-300 hover:text-rose-500 dark:text-rose-400 dark:hover:text-rose-300 p-1"><font-awesome-icon icon="fa-solid fa-trash-can" /></button>
+                <button @click="prepareEdit(cat)" :aria-label="`Editar ${cat.name}`" class="text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 p-1"><font-awesome-icon icon="fa-solid fa-pen-to-square" /></button>
+                <button @click="openDeleteConfirm(cat)" :aria-label="`Excluir ${cat.name}`" class="text-rose-500 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 p-1"><font-awesome-icon icon="fa-solid fa-trash-can" /></button>
               </div>
             </td>
           </tr>
@@ -212,13 +212,13 @@ onMounted(fetchCategories);
       <div v-for="cat in categories" :key="cat.id" class="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex justify-between items-center">
         <div class="flex flex-col">
           <span class="text-sm font-semibold text-slate-700 dark:text-slate-200 italic">{{ cat.name }}</span>
-          <span :class="cat.type === 'INCOME' ? 'text-emerald-500 dark:text-emerald-400' : 'text-rose-500 dark:text-rose-400'" class="text-xs font-medium mt-0.5">
+          <span :class="cat.type === 'INCOME' ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'" class="text-xs font-medium mt-0.5">
             {{ cat.type === 'INCOME' ? 'Receita' : 'Despesa' }}
           </span>
         </div>
-        <div class="flex gap-3">
-          <button @click="prepareEdit(cat)" class="text-blue-500 dark:text-blue-400 p-2"><font-awesome-icon icon="fa-solid fa-pen-to-square" /></button>
-          <button @click="openDeleteConfirm(cat)" class="text-rose-300 dark:text-rose-400 p-2"><font-awesome-icon icon="fa-solid fa-trash-can" /></button>
+        <div class="flex gap-1">
+          <button @click="prepareEdit(cat)" :aria-label="`Editar ${cat.name}`" class="inline-flex min-h-11 min-w-11 items-center justify-center text-blue-600 dark:text-blue-400 p-2"><font-awesome-icon icon="fa-solid fa-pen-to-square" /></button>
+          <button @click="openDeleteConfirm(cat)" :aria-label="`Excluir ${cat.name}`" class="inline-flex min-h-11 min-w-11 items-center justify-center text-rose-500 dark:text-rose-400 p-2"><font-awesome-icon icon="fa-solid fa-trash-can" /></button>
         </div>
       </div>
     </div>
@@ -235,7 +235,7 @@ onMounted(fetchCategories);
       <div class="bg-white dark:bg-slate-800 rounded-t-3xl md:rounded-2xl shadow-2xl w-full max-w-md p-6 border border-white dark:border-slate-700">
         <div class="flex justify-between items-center mb-6">
           <h2 id="category-modal-title" class="text-xl font-bold text-slate-800 dark:text-slate-100 italic tracking-tight">{{ isEditing ? 'Editar Categoria' : 'Nova Categoria' }}</h2>
-          <button type="button" aria-label="Fechar categoria" @click="showFormModal = false" class="text-slate-300 hover:text-slate-500 dark:text-slate-500 dark:hover:text-slate-300 text-xl"><font-awesome-icon icon="fa-solid fa-xmark" /></button>
+          <button type="button" aria-label="Fechar categoria" @click="showFormModal = false" class="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 text-xl"><font-awesome-icon icon="fa-solid fa-xmark" /></button>
         </div>
 
         <form @submit.prevent="saveCategory" class="space-y-5">
@@ -248,7 +248,7 @@ onMounted(fetchCategories);
             </select>
           </div>
           <div class="flex gap-2 pt-2">
-            <button type="button" @click="showFormModal = false" class="flex-1 py-3 text-slate-400 dark:text-slate-500 font-medium text-sm rounded-xl border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700">Cancelar</button>
+            <button type="button" @click="showFormModal = false" class="flex-1 py-3 text-slate-500 dark:text-slate-400 font-medium text-sm rounded-xl border border-slate-200 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700">Cancelar</button>
             <button type="submit" class="flex-1 bg-blue-600 dark:bg-blue-500 text-white py-3 rounded-xl font-semibold shadow-sm hover:bg-blue-700 dark:hover:bg-blue-600 transition-all text-sm flex items-center justify-center gap-2">
               <font-awesome-icon icon="fa-solid fa-check" /> Salvar
             </button>
